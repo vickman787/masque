@@ -166,3 +166,19 @@ the JS-rendered page — NOT FOUND, not contradicted; re-check in Tier 6.
   demo-profile PRF test.
 - RPC provider for `eth_getLogs`-dependent flows on BNB mainnet.
 - Multi-track entry (organizers, before Jan 3).
+
+## 2026-12-29 — Tier 1 injection permission
+
+`host_permissions: http://*/*, https://*/*` added so "Use Masque here"
+can inject the provider with `chrome.scripting`. This does not weaken
+hidden-until-enabled: the manifest declares no `content_scripts`, so
+nothing runs on any page, and no EIP-6963 announcement happens, until
+the user clicks enable on that site (e2e-proven: `window.ethereum` is
+undefined before enable). The alternative, `activeTab` alone, only
+grants injection after a toolbar click and cannot be exercised or
+verified in automated tests. Trade-off accepted and documented here;
+the install-time permission warning is the cost.
+
+CSP note (Tier 1): `extension_pages` CSP also binds the service worker,
+so Tier 1–2 allow exactly the two official BSC RPC hosts in
+`connect-src`. Tier 3 removes them and allows only the Nym hosts.

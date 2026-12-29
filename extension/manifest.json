@@ -1,1 +1,51 @@
-{"action":{"default_icon":{"128":"icons/icon-128.png","16":"icons/icon-16.png","32":"icons/icon-32.png","48":"icons/icon-48.png"},"default_popup":"src/popup/index.html","default_title":"Masque"},"background":{"service_worker":"src/background/index.ts","type":"module"},"content_security_policy":{"extension_pages":"script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self'"},"description":"Every dapp meets a stranger. Your real wallet stays hidden, and every signature is checked.","icons":{"128":"icons/icon-128.png","16":"icons/icon-16.png","32":"icons/icon-32.png","48":"icons/icon-48.png"},"manifest_version":3,"name":"Masque","options_page":"src/options/index.html","permissions":["storage","offscreen","activeTab","scripting","alarms"],"version":"0.1.0","web_accessible_resources":[{"matches":["<all_urls>"],"resources":["src/inpage/index.ts"]}]}
+{
+  "action": {
+    "default_icon": {
+      "128": "icons/icon-128.png",
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    },
+    "default_popup": "src/popup/index.html",
+    "default_title": "Masque"
+  },
+  "background": {
+    "service_worker": "src/background/index.ts",
+    "type": "module"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' https://bsc-dataseed.bnbchain.org https://bsc-testnet-dataseed.bnbchain.org"
+  },
+  "description": "Every dapp meets a stranger. Your real wallet stays hidden, and every signature is checked.",
+  "icons": {
+    "128": "icons/icon-128.png",
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png"
+  },
+  "manifest_version": 3,
+  "name": "Masque",
+  "options_page": "src/options/index.html",
+  "permissions": [
+    "storage",
+    "offscreen",
+    "activeTab",
+    "scripting",
+    "alarms"
+  ],
+  "version": "0.1.0",
+  "web_accessible_resources": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "resources": [
+        "src/inpage/index.ts"
+      ]
+    }
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ]
+}

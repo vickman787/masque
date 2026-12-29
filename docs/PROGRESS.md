@@ -22,7 +22,8 @@ Demo note per tier: what works, how to try it, BscScan links, what's left.
   Safe swap = exact 10 tUSDT approval + safeSwap, faucet button. Selectors
   verified with `cast sig`. Shows "—" until contracts are deployed.
 - CI workflow: typecheck, lint, unit tests, build, built-manifest CSP check,
-  Foundry tests.
+  Foundry tests. First run on GitHub passed Dec 29 (run #1, commit 9fcb696,
+  check 19s + contracts 12s): https://github.com/vickman787/masque/actions
 - All 12 VERIFY spikes done, a day early. Detail in `docs/spikes/`,
   verdicts in `docs/DECISIONS.md`. Headlines:
   - Privacy Pools Tier 2 is a GO. SDK 1.1.0 (no 1.2.0), BNB mainnet
@@ -62,7 +63,60 @@ wallet with testnet BNB (see below). No mainnet funds touched.
       `testdapp/config.json` with the addresses. Testnet deployer generated
       Dec 29: `0x9d71a4d2c6e8C23B0C7894A79CF8F2063567a4Eb` (key in `.env`,
       gitignored, testnet only, balance 0). Needs testnet BNB from a faucet.
-- [x] Public repo decision: Vickman chose create + push Dec 29.
+- [x] Public repo: https://github.com/vickman787/masque created and pushed
+      Dec 29, all 47 files, CI green.
 - [ ] Vickman asks organizers about multi-track entry (before Jan 3).
 
 Tier 1 starts when the deploy lands or Vickman says to proceed without it.
+
+## Tier 1 — core wallet, strangers, firewall (done Dec 29, ahead of Jan 1)
+
+### What works (verified Dec 29)
+- Tests first, then implementation: **27/27 unit tests** (keyring encryption
+  round-trip/wrong-password/tamper/PRF-key, derivation paths, firewall
+  decoding, stranger isolation incl. never-main/never-other-stranger,
+  24h sessions, manifest Leak Guard).
+- **E2E PASS** (`node e2e/tier1.mjs`, unpacked extension in Chromium):
+  create wallet through the UI (p01 → p02 password → backup step 3 → p03
+  home), `window.ethereum` undefined before enable and injected only after
+  "Use Masque here", connect prompt p05 returns exactly one stranger,
+  main wallet address checked not exposed, unlimited Claim approval shows
+  p08 "Unlimited approval blocked" with "Allow exactly 10", exact Safe
+  swap approval shows p07 review, blocked count increments.
+  Screenshots: `docs/tier1-home.png`, `tier1-connect.png`,
+  `tier1-blocked.png`, `tier1-review.png`, `tier1-backup.png`.
+  RPC is mocked in the VM e2e (egress proxy auth); the live BSC testnet
+  endpoint is verified separately with cast (chain 97). Balances are real
+  RPC reads in a normal Chrome.
+- Screens: p01 welcome, p02 secure (passkey PRF best-effort + password),
+  backup step 3, import, unlock, p03 home, strangers list, p04 stranger
+  detail (shared-exit honesty copy: "Mixnet from Tier 3"), p05 connect,
+  p07 review, p08 block, p09 firewall tab with open approvals + Revoke,
+  p10 send (public; private/stealth labelled with their tiers), receive,
+  settings (network switch, lock), privacy tab honest Tier 3 placeholder.
+- Firewall: unlimited approve/increaseAllowance blocked with exact
+  rewrite, setApprovalForAll(true) blocked, eth_sign blocked,
+  personal_sign hex-disguised blocked, Permit/Permit2 unlimited blocked,
+  7702 type-4/authorizationList/auth-signing blocked, non-BNB chains
+  blocked. Registry encrypted at rest with a seed-derived key.
+- Decisions recorded: host_permissions for user-click injection only;
+  CSP connect-src allows exactly the two official BSC RPC hosts until
+  Tier 3 replaces them with Nym hosts.
+
+### How to try it
+```
+npm install && npm run build && node e2e/tier1.mjs
+```
+In Chrome: load unpacked `dist/`, create a wallet, open the test dapp,
+click Masque → "Use Masque on this site", reload, Connect.
+
+### BscScan links
+None yet: testnet deploy still waits on faucet BNB for the deployer.
+
+### What's left
+- [ ] BSC testnet deploy + BscScan verify (faucet).
+- [ ] Passkey PRF test in Vickman's Chrome profile (best-effort code shipped).
+- [ ] Simulation label: eth_simulateV1 wiring lands with Tier 2 flows;
+      review screen currently says decoded intent only.
+- Tier 2 next: Privacy Pools on Sepolia (needs Sepolia test ETH address
+  amount confirmed), pre-deposit early because ASP can take 7 days.

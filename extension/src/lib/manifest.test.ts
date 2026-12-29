@@ -17,17 +17,21 @@ describe('manifest (Leak Guard baseline)', () => {
     expect(manifest.manifest_version).toBe(3);
   });
 
-  it('extension pages cannot connect anywhere except self', () => {
+  it('extension pages can only connect to self and the official BSC RPCs', () => {
+    // Tier 1-2: background RPC to the two official BNB endpoints.
+    // Tier 3 replaces these with the Nym hosts (Leak Guard).
     const csp = manifest.content_security_policy?.extension_pages ?? '';
-    expect(csp).toContain("connect-src 'self'");
-    expect(csp).not.toMatch(/https?:/);
+    expect(csp).toContain("connect-src 'self' https://bsc-dataseed.bnbchain.org https://bsc-testnet-dataseed.bnbchain.org");
+    expect(csp).not.toContain('https://*');
   });
 
   it('declares no auto-injected content scripts (hidden until enabled)', () => {
     expect(manifest.content_scripts ?? []).toHaveLength(0);
   });
 
-  it('requests no broad host permissions', () => {
-    expect(manifest.host_permissions ?? []).toHaveLength(0);
+  it('host permissions cover http/https only, for user-click injection', () => {
+    // Needed so "Use Masque here" can inject the provider. Nothing runs
+    // on a page until the user clicks: there are no content_scripts.
+    expect(manifest.host_permissions).toEqual(['http://*/*', 'https://*/*']);
   });
 });
