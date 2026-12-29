@@ -25,4 +25,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "masque-extension-${GITHUB_REF_NAME}.zip" "masque-extension-${GITHUB_REF_NAME}.zip.sha256" --title "Masque $GITHUB_REF_NAME" --notes "Install: https://masque.verdiktlabs.site/install.html"
+          gh release upload "$GITHUB_REF_NAME" "masque-extension-${GITHUB_REF_NAME}.zip" "masque-extension-${GITHUB_REF_NAME}.zip.sha256" --clobber || gh release create "$GITHUB_REF_NAME" "masque-extension-${GITHUB_REF_NAME}.zip" "masque-extension-${GITHUB_REF_NAME}.zip.sha256" --title "Masque $GITHUB_REF_NAME" --notes "Install: https://masque.verdiktlabs.site/install.html"
