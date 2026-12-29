@@ -2,8 +2,6 @@
 
 # Masque — every dapp meets a stranger
 
-![Tests](https://img.shields.io/badge/unit%20tests-55%2F55-2BD49A)
-![Contracts](https://img.shields.io/badge/contract%20tests-6%2F6-2BD49A)
 ![CI](https://github.com/vickman787/masque/actions/workflows/ci.yml/badge.svg)
 ![Tracks](https://img.shields.io/badge/Privacy%20Pools%20·%20Nym%20·%20Zama-7C5CFF)
 
@@ -26,7 +24,7 @@ Plan: [docs/PLAN.md](docs/PLAN.md) · Decisions: [docs/DECISIONS.md](docs/DECISI
 
 ```
 npm install
-npm test            # 55/55 unit tests
+npm test            # unit tests
 npm run build       # dist/ is the unpacked extension
 node e2e/tier1.mjs  # wallet, hidden-until-enabled, connect stranger, drainer blocked
 node e2e/tier3.mjs  # Leak Guard fail-closed: blocked requests, zero direct

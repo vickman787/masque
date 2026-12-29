@@ -76,7 +76,7 @@ try {
 
   // Test dapp: hidden until enabled.
   const dapp = await context.newPage();
-  await dapp.goto('http://127.0.0.1:8792/');
+  await dapp.goto('http://localhost:8792/');
   const before = await dapp.evaluate(() => typeof window.ethereum);
   console.log('window.ethereum before enable:', before);
   if (before !== 'undefined') throw new Error('provider leaked before enable');
@@ -106,6 +106,23 @@ try {
   const main = await popup.evaluate(() => chrome.runtime.sendMessage({ type: 'masque:state' }).then((s) => s.mainAddress));
   if (accounts[0].toLowerCase() === String(main).toLowerCase()) throw new Error('MAIN WALLET LEAKED TO DAPP');
   console.log('main wallet not exposed: OK');
+
+  // FIX 2: a cross-origin iframe must learn nothing from the bridge.
+  const iframeResult = await dapp.evaluate(async () => {
+    const frame = document.createElement('iframe');
+    frame.src = 'http://127.0.0.1:8792/';
+    document.body.appendChild(frame);
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => resolve('nothing'), 2500);
+      window.addEventListener('message', (ev) => {
+        if (ev.data?.__masque === 'response') { clearTimeout(timer); resolve(ev.data); }
+      });
+      frame.onload = () => frame.contentWindow.postMessage(
+        { __masque: 'request', id: 999, method: 'eth_accounts', params: [] }, '*');
+    });
+  });
+  console.log('cross-origin iframe result:', iframeResult);
+  if (iframeResult !== 'nothing') throw new Error('IFRAME LEARNED STRANGER VIA BRIDGE');
 
   // Claim reward = unlimited approval: firewall must block.
   await dapp.evaluate(() => {

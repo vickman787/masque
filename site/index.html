@@ -45,7 +45,7 @@
     <a href="https://github.com/vickman787/masque/blob/main/docs/ROUTING-REPORT.md">Privacy report</a>
     <a href="https://github.com/vickman787/masque">GitHub</a>
   </nav>
-  <a class="btn" href="https://github.com/vickman787/masque#verify-in-90-seconds-no-keys-no-funds">Add to Chrome</a>
+  <a class="btn" href="https://github.com/vickman787/masque#verify-in-90-seconds-no-keys-no-funds">Install (load unpacked)</a>
 </header>
 
 <section class="hero">
@@ -54,8 +54,9 @@
     <h1>Every dapp meets<br /><span class="grad">a stranger.</span></h1>
     <p class="sub">Masque gives every dapp its own private address, funds it without a trace, hides your IP, and blocks drainer signatures before you sign.</p>
     <div class="cta">
-      <a class="btn" href="https://github.com/vickman787/masque#verify-in-90-seconds-no-keys-no-funds">Add to Chrome — free</a>
-      <a class="btn ghost" href="https://github.com/vickman787/masque">Watch the proof on GitHub</a>
+      <a class="btn" href="https://github.com/vickman787/masque#verify-in-90-seconds-no-keys-no-funds">Install (load unpacked) — free</a>
+      <a class="btn ghost" href="#proof">See the proof</a>
+      <a class="btn ghost" href="arcade/">Try the drainer demo</a>
     </div>
   </div>
   <img class="phone" src="home.png" alt="Masque home screen" />
@@ -66,6 +67,17 @@
   <div class="card"><h3>Funded privately</h3><p>Privacy Pools breaks the on-chain link. The relayer pays gas, so the stranger never touches your main wallet.</p></div>
   <div class="card"><h3>Signature firewall</h3><p>Unlimited approvals and blind signing blocked before you sign. Losses capped per dapp by funding.</p></div>
   <div class="card"><h3>Invisible on the network</h3><p>Every request crosses the Nym mixnet, and Leak Guard blocks anything direct. Proof built in.</p></div>
+</section>
+
+<section class="cards" id="proof" style="grid-template-columns:1fr">
+  <div class="card">
+    <h3>Proof, not promises</h3>
+    <p>66/66 unit tests, 6/6 contract tests, fail-closed routing report, and every sponsor claim linked to code or an on-chain record in
+    <a href="https://github.com/vickman787/masque/blob/main/docs/PROOF.md" style="color:var(--violet-text)">docs/PROOF.md</a>.
+    Live mainnet proofs land there as deposits complete; nothing is claimed before it is on-chain.</p>
+    <p style="margin-top:10px">Install: clone the repo, <span style="font-family:monospace">npm install && npm run build</span>, then
+    chrome://extensions → Developer mode → Load unpacked → dist/. Click the Masque toolbar icon on a dapp and choose "Use Masque here".</p>
+  </div>
 </section>
 
 <section class="shots">

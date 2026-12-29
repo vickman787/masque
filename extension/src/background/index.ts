@@ -18,6 +18,8 @@ import {
 import { StrangerRegistry, type Stranger } from '../lib/strangers';
 import { CHAINS, rpc, type Transport } from '../lib/chains';
 import { RouteLog, decideRoute, type TunnelState } from '../lib/routing';
+import { classifySender, providerOrigin } from '../lib/senderGuard';
+import { guardGlobalWebSocket } from '../lib/wsGuard';
 
 interface Approval {
   origin: string;
@@ -72,6 +74,9 @@ async function save(): Promise<void> {
 }
 
 const routeLog = new RouteLog();
+// FIX 5: no legitimate direct WebSocket outside the offscreen tunnel
+// host; block and log every attempt.
+guardGlobalWebSocket((host) => routeLog.record({ host, route: 'blocked', latencyMs: 0, ok: false, kind: 'websocket' }));
 let tunnelState: TunnelState = 'down';
 let tunnelError = '';
 
@@ -245,6 +250,29 @@ async function handleProviderRequest(origin: string, method: string, params: unk
     origin, strangerAddress: stranger.address, strangerIndex: stranger.index, chainId: state.chainId,
   });
 
+  // FIX 3: real eth_simulateV1 preview through the routed transport.
+  if (method === 'eth_sendTransaction') {
+    try {
+      const { parseSimulation, assessSimulation, simulateParams } = await import('../lib/simulate');
+      const tx = ((params as Record<string, unknown>[])[0] ?? {}) as { to?: string; data?: string; value?: string };
+      const result = await routedRpc(state.chainId, 'eth_simulateV1', simulateParams(stranger.address, tx));
+      const sim = parseSimulation(result as never, stranger.address);
+      const verdict = assessSimulation(sim, { to: String(tx.to ?? ''), strangerTokenBalances: {} });
+      assessment.reasons.push(
+        sim.ok
+          ? `Simulated: ${sim.tokenOut.length} token transfer(s) out, ${sim.tokenIn.length} in`
+          : 'Simulation failed: this call would revert',
+        ...verdict.reasons,
+      );
+      if (verdict.highRisk && assessment.verdict === 'review') {
+        assessment.verdict = 'block';
+        assessment.title = 'High risk: simulation shows a drain';
+      }
+    } catch {
+      assessment.reasons.push('Decoded, not simulated (simulation unavailable)');
+    }
+  }
+
   if (assessment.verdict === 'allow') {
     if (method === 'wallet_switchEthereumChain') {
       state.chainId = parseInt(String((params as { chainId: string }[])[0]?.chainId), 16);
@@ -312,6 +340,7 @@ function providerFunc(): void {
   let seq = 0;
   const waiting = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
   window.addEventListener('message', (ev) => {
+      if (ev.source !== window || ev.origin !== window.location.origin) return;
     const d = ev.data as { __masque?: string; id?: number; result?: unknown; error?: string };
     if (d?.__masque !== 'response' || d.id === undefined) return;
     const entry = waiting.get(d.id);
@@ -344,6 +373,9 @@ function bridgeFunc(): void {
   if (w.__masqueBridge) return;
   w.__masqueBridge = true;
   window.addEventListener('message', (ev) => {
+    // FIX 2: only the top page itself may talk to the bridge. A
+    // cross-origin iframe must not learn the stranger or raise prompts.
+    if (ev.source !== window || ev.origin !== window.location.origin) return;
     const d = ev.data as { __masque?: string; id?: number; method?: string; params?: unknown };
     if (d?.__masque !== 'request' || d.id === undefined) return;
     chrome.runtime.sendMessage(
@@ -351,7 +383,7 @@ function bridgeFunc(): void {
       (resp: { result?: unknown; error?: string }) => {
         window.postMessage(
           { __masque: 'response', id: d.id, result: resp?.result, error: resp?.error ?? chrome.runtime.lastError?.message },
-          '*',
+          window.location.origin,
         );
       },
     );
@@ -559,11 +591,14 @@ async function handlePopupMessage(msg: Record<string, unknown>): Promise<unknown
   }
 }
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const run = async () => {
     try {
-      if (msg?.type === 'masque:provider') {
-        return { result: await handleProviderRequest(String(msg.origin), String(msg.method), msg.params) };
+      const cls = classifySender(sender, chrome.runtime.id, String(msg?.type));
+      if (cls === 'reject') throw new Error('Rejected: untrusted sender');
+      if (cls === 'provider') {
+        // Origin from the sender, never from the message body (FIX 1).
+        return { result: await handleProviderRequest(providerOrigin(sender), String(msg.method), msg.params) };
       }
       return await handlePopupMessage(msg as Record<string, unknown>);
     } catch (err) {

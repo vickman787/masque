@@ -33,6 +33,7 @@ Median mixnet latency: ${summary.medianLatencyMs != null ? `${summary.medianLate
 | Via mixnet | ${summary.mixnet} |
 | Blocked (fail-closed) | ${summary.blocked} |
 | Direct | ${summary.direct} |
+| Direct WebSocket attempts blocked | ${entries.filter((e) => e.kind === 'websocket').length} |
 
 ## How routing works
 
@@ -45,7 +46,8 @@ Median mixnet latency: ${summary.medianLatencyMs != null ? `${summary.medianLate
   to validator.nymtech.net, the gateway websocket (wss:), and the IP
   check host. The broad wss: allowance is a known limit: gateway
   hostnames come from Nym topology at runtime and cannot be enumerated
-  in the manifest.
+  in the manifest. Direct WebSockets are blocked by a runtime guard in
+  every extension context except the offscreen tunnel host itself.
 - Privacy Pools traffic (ASP, relayer, IPFS circuit artifacts, chain
   reads) uses the same routed transport as wallet RPC.
 

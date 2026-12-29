@@ -2,6 +2,9 @@ import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
 import '../lib/theme.css';
+import { guardGlobalWebSocket } from '../lib/wsGuard';
+
+guardGlobalWebSocket(() => undefined);
 import { Icon, Mark } from '../lib/icons';
 
 interface MixStatus {
