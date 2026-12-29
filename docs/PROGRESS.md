@@ -215,3 +215,22 @@ None yet: testnet deploy still waits on faucet BNB for the deployer.
       for mainnet still to settle).
 - [ ] Sweep found stealth balances to a stranger/main.
 - [ ] ERC-6538 registry registration of the meta-address.
+
+## Tier 5 — Zama confidential vault (Dec 29, tiers 1–4 done)
+
+### What works (verified Dec 29)
+- `@zama-fhe/sdk@3.10.0` lazy-loaded; `bscTestnet` preset matches the
+  spike (registry 0x84c5…Db43, relayer relayer.testnet.zama.org).
+- `lib/zama.ts`: shield USDCMock → cUSDCMock via WrappedToken.shield,
+  encrypted balance handle read, amount validation (6 decimals,
+  uint64 bound). RPC through the routed Leak Guard transport.
+- p13 vault screen from Home, honest copy (amounts/balances private;
+  addresses/timing are not).
+- **55/55 tests**, build green (TFHE WASM ~1.7 MB lazy chunks),
+  Tier 1 + Tier 3 e2e pass.
+
+### What's left in Tier 5
+- [ ] Live shield on BSC testnet (needs testnet BNB + USDCMock;
+      relayer traffic routing through mixFetch still to verify —
+      SDK relayer calls may bypass the routed transport).
+- [ ] Decrypt-balance permit flow in UI; unshield.

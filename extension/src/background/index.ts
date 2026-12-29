@@ -465,6 +465,16 @@ async function handlePopupMessage(msg: Record<string, unknown>): Promise<unknown
       }
       return { scanned: logs.length, fromBlock: from, toBlock: head, found };
     }
+    case 'masque:zamaShield': {
+      if (!mnemonic) throw new Error('Locked');
+      const { shieldToVault } = await import('../lib/zama');
+      return shieldToVault(deriveMain(mnemonic), String(msg.amount), (url, init) => routedTransport(url, init, 'zama'));
+    }
+    case 'masque:zamaBalance': {
+      if (!mnemonic) throw new Error('Locked');
+      const { vaultBalance } = await import('../lib/zama');
+      return vaultBalance(deriveMain(mnemonic), (url, init) => routedTransport(url, init, 'zama'));
+    }
     case 'masque:enableHere': {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       if (!tab?.id) throw new Error('No active tab');

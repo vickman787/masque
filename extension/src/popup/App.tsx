@@ -77,7 +77,7 @@ async function passkeyPrf(create: boolean): Promise<{ key: number[]; credentialI
   return { key: [...new Uint8Array(ext.prf.results.first)], credentialId: cred.id };
 }
 
-type Screen = 'welcome' | 'secure' | 'backup' | 'import' | 'unlock' | 'home' | 'strangers' | 'stranger' | 'firewall' | 'privacy' | 'send' | 'receive' | 'settings' | 'fund';
+type Screen = 'welcome' | 'secure' | 'backup' | 'import' | 'unlock' | 'home' | 'strangers' | 'stranger' | 'firewall' | 'privacy' | 'send' | 'receive' | 'settings' | 'fund' | 'vault';
 
 export function App() {
   const requestId = new URLSearchParams(window.location.search).get('request');
@@ -98,6 +98,8 @@ export function App() {
   const [exitIp, setExitIp] = useState('');
   const [metaAddress, setMetaAddress] = useState('');
   const [scanResult, setScanResult] = useState('');
+  const [vaultAmt, setVaultAmt] = useState('10');
+  const [vaultHandle, setVaultHandle] = useState('');
   const [sendMode, setSendMode] = useState<'public' | 'private' | 'stealth'>('public');
   const [fundResult, setFundResult] = useState<{ stage: string; depositTx?: string; withdrawTx?: string; pendingNotes: number } | null>(null);
 
@@ -330,6 +332,7 @@ export function App() {
               const r = await send<{ url?: string }>({ type: 'masque:enableHere' });
               setNotice(`Masque is now visible on ${r.url ? host(r.url) : 'this site'}. Reload the page if the dapp does not see it.`);
             })}>Use Masque on this site</button>
+            <button className="btn ghost" onClick={() => setScreen('vault')}>Confidential vault (Zama)</button>
             <p className="sub">Hidden from websites until you enable it here, so sites cannot fingerprint your wallet.</p>
             <div className="between"><span className="h2">Your strangers</span>
               <button style={{ background: 'none', border: 0, color: 'var(--vtext)', fontWeight: 700 }} onClick={() => setScreen('strangers')}>See all</button></div>
@@ -520,6 +523,28 @@ export function App() {
             {scanResult && <p className="sub">{scanResult}</p>}
             <p className="sub">Main wallet address (dapps never see this; share only with people you trust):</p>
             <div className="card mono" style={{ wordBreak: 'break-all' }}>{state.mainAddress ?? '—'}</div>
+          </>
+        )}
+
+        {screen === 'vault' && (
+          <>
+            <button style={{ background: 'none', border: 0, color: 'var(--muted)', textAlign: 'left', padding: 0 }} onClick={() => setScreen('home')}>← Home</button>
+            <h1 className="h1">Confidential vault</h1>
+            <p className="sub">Shield USDCMock into cUSDCMock on BSC testnet with Zama FHE. Your balance becomes an encrypted handle on-chain; amounts and balances stay private, addresses and timing do not.</p>
+            <div className="card">
+              <div className="kv"><span>Network</span><span>BSC testnet</span></div>
+              <div className="kv"><span>Confidential token</span><span className="mono">cUSDCMock</span></div>
+              <div className="kv"><span>Encrypted balance handle</span><span className="mono">{vaultHandle ? `${vaultHandle.slice(0, 10)}…` : '—'}</span></div>
+            </div>
+            <input className="field" placeholder="Amount (USDCMock)" value={vaultAmt} onChange={(e) => setVaultAmt(e.target.value)} />
+            <button className="btn" onClick={() => act(async () => {
+              const r = await send<{ txHash?: string }>({ type: 'masque:zamaShield', amount: vaultAmt });
+              setNotice(`Shielded ${vaultAmt} USDCMock into the vault.${r.txHash ? ` Tx ${r.txHash}` : ''}`);
+            })}>Shield into vault</button>
+            <button className="btn ghost" onClick={() => act(async () => {
+              const r = await send<{ encryptedHandle: string }>({ type: 'masque:zamaBalance' });
+              setVaultHandle(r.encryptedHandle);
+            })}>Read encrypted balance</button>
           </>
         )}
 
