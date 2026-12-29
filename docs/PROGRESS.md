@@ -190,3 +190,28 @@ None yet: testnet deploy still waits on faucet BNB for the deployer.
       downloads ROUTING-REPORT.md + routing-report.json; committed
       docs/ROUTING-REPORT.md records the Dec 29 fail-closed run and
       names the broad wss: CSP limit honestly (48/48 tests).
+
+## Tier 4 — Stealth receiving (Dec 29, ahead of Jan 11)
+
+### What works (verified Dec 29)
+- ERC-5564 scheme 1 (secp256k1) in `lib/stealth.ts`: spending/viewing
+  keys from reserved seed branches, `st:bnb:` meta-address encode/parse,
+  one-time address generation, view-tag announcement checking, stealth
+  private key derivation. Shared-secret hashing uses the 33-byte
+  compressed encoding (ScopeLift variant; ambiguity documented in
+  docs/spikes/platform.md V8).
+- **53/53 tests**: sender and receiver derive the same one-time address,
+  receiver's derived private key controls it, fresh address per payment,
+  wrong view tag / wrong keys do not match.
+- Send tab: Stealth mode pays a meta-address and announces on the
+  canonical announcer `0x55649E01…45564` (code-confirmed on BSC 56/97).
+- Receive screen p11: show meta-address, scan announcements
+  (eth_getLogs through the routed transport, view-tag filtered).
+- Tier 1 + Tier 3 e2e still pass.
+
+### What's left in Tier 4
+- [ ] Live testnet announce + scan round-trip (needs testnet BNB;
+      BSC public mainnet RPC disables eth_getLogs, scanning strategy
+      for mainnet still to settle).
+- [ ] Sweep found stealth balances to a stranger/main.
+- [ ] ERC-6538 registry registration of the meta-address.

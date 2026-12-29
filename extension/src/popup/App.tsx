@@ -96,7 +96,9 @@ export function App() {
   const [fundAmt, setFundAmt] = useState('0.01');
   const [fundNet, setFundNet] = useState<'sepolia' | 'bnb'>('sepolia');
   const [exitIp, setExitIp] = useState('');
-  const [sendMode, setSendMode] = useState<'public' | 'private'>('public');
+  const [metaAddress, setMetaAddress] = useState('');
+  const [scanResult, setScanResult] = useState('');
+  const [sendMode, setSendMode] = useState<'public' | 'private' | 'stealth'>('public');
   const [fundResult, setFundResult] = useState<{ stage: string; depositTx?: string; withdrawTx?: string; pendingNotes: number } | null>(null);
 
   const refresh = useCallback(async () => {
@@ -455,9 +457,20 @@ export function App() {
             <div className="seg">
               <button className={sendMode === 'public' ? 'on' : ''} onClick={() => setSendMode('public')}>Public</button>
               <button className={sendMode === 'private' ? 'on' : ''} onClick={() => setSendMode('private')}>Private</button>
-              <button disabled title="Tier 4">Stealth · Tier 4</button>
+              <button className={sendMode === 'stealth' ? 'on' : ''} onClick={() => setSendMode('stealth')}>Stealth</button>
             </div>
-            {sendMode === 'public' ? (
+            {sendMode === 'stealth' ? (
+              <>
+                <p className="sub">Pay a stealth meta-address: the recipient gets a fresh one-time address only they can find and spend from. Announced on the canonical ERC-5564 announcer.</p>
+                <input className="field mono" placeholder="st:bnb:0x…" value={sendTo} onChange={(e) => setSendTo(e.target.value)} />
+                <input className="field" placeholder="Amount (BNB)" value={sendAmt} onChange={(e) => setSendAmt(e.target.value)} />
+                <button className="btn" onClick={() => act(async () => {
+                  const r = await send<{ stealthAddress: string; explorer: string }>({ type: 'masque:sendStealth', metaAddress: sendTo, amountBnb: sendAmt });
+                  setNotice(`Paid stealth address ${r.stealthAddress}. ${r.explorer}`);
+                  await refresh();
+                })}>Send stealth payment</button>
+              </>
+            ) : sendMode === 'public' ? (
               <>
                 <p className="sub">Public send from your main wallet. The recipient sees your main address.</p>
                 <input className="field mono" placeholder="Recipient 0x…" value={sendTo} onChange={(e) => setSendTo(e.target.value)} />
@@ -494,9 +507,19 @@ export function App() {
         {screen === 'receive' && (
           <>
             <h1 className="h1">Receive</h1>
-            <p className="sub">Main wallet address. Dapps never see this; only share it with people you trust.</p>
+            <p className="sub">Share your stealth meta-address. Every payer gets a fresh one-time address; nobody can link payments to you or each other.</p>
+            <div className="card mono" style={{ wordBreak: 'break-all', fontSize: 12 }}>{metaAddress || '—'}</div>
+            <button className="btn" onClick={() => act(async () => {
+              const r = await send<{ metaAddress: string }>({ type: 'masque:stealthMeta' });
+              setMetaAddress(r.metaAddress);
+            })}>Show my stealth meta-address</button>
+            <button className="btn ghost" onClick={() => act(async () => {
+              const r = await send<{ scanned: number; found: { stealthAddress: string }[] }>({ type: 'masque:scanStealth', blocks: 5000 });
+              setScanResult(`Scanned ${r.scanned} announcements. Found ${r.found.length} payment(s)${r.found.length ? `: ${r.found.map((f) => f.stealthAddress).join(', ')}` : ''}.`);
+            })}>Scan for stealth payments</button>
+            {scanResult && <p className="sub">{scanResult}</p>}
+            <p className="sub">Main wallet address (dapps never see this; share only with people you trust):</p>
             <div className="card mono" style={{ wordBreak: 'break-all' }}>{state.mainAddress ?? '—'}</div>
-            <p className="sub">Stealth receiving (a one-time address per payer) arrives in Tier 4.</p>
           </>
         )}
 

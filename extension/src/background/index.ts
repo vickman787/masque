@@ -413,6 +413,58 @@ async function handlePopupMessage(msg: Record<string, unknown>): Promise<unknown
       const hash = await routedRpc(state.chainId, 'eth_sendRawTransaction', [signed]);
       return { hash, explorer: `${CHAINS[state.chainId]?.explorer}/tx/${hash}` };
     }
+    case 'masque:stealthMeta': {
+      if (!mnemonic) throw new Error('Locked');
+      const { deriveStealthKeys, encodeMetaAddress } = await import('../lib/stealth');
+      return { metaAddress: encodeMetaAddress(deriveStealthKeys(mnemonic)) };
+    }
+    case 'masque:sendStealth': {
+      if (!mnemonic) throw new Error('Locked');
+      const stealth = await import('../lib/stealth');
+      const meta = stealth.parseMetaAddress(String(msg.metaAddress));
+      const { stealthAddress, ephemeralPub, viewTag } = stealth.generateStealthAddress(meta);
+      const account = deriveMain(mnemonic);
+      let nonce = parseInt((await routedRpc(state.chainId, 'eth_getTransactionCount', [account.address, 'pending'])) as string, 16);
+      const gasPrice = BigInt((await routedRpc(state.chainId, 'eth_gasPrice')) as string);
+      const pay = await account.signTransaction({
+        chainId: state.chainId, to: stealthAddress, value: parseEther(String(msg.amountBnb)),
+        nonce: nonce++, gas: 21_000n, gasPrice, type: 'legacy',
+      });
+      const payHash = await routedRpc(state.chainId, 'eth_sendRawTransaction', [pay]);
+      const announce = await account.signTransaction({
+        chainId: state.chainId, to: stealth.ANNOUNCER,
+        data: stealth.announceCalldata(stealthAddress, ephemeralPub, viewTag),
+        nonce, gas: 120_000n, gasPrice, type: 'legacy',
+      });
+      const announceHash = await routedRpc(state.chainId, 'eth_sendRawTransaction', [announce]);
+      return { stealthAddress, payHash, announceHash, explorer: `${CHAINS[state.chainId]?.explorer}/tx/${payHash}` };
+    }
+    case 'masque:scanStealth': {
+      if (!mnemonic) throw new Error('Locked');
+      const stealth = await import('../lib/stealth');
+      const keys = stealth.deriveStealthKeys(mnemonic);
+      const head = parseInt((await routedRpc(state.chainId, 'eth_blockNumber')) as string, 16);
+      const from = Math.max(0, head - Number(msg.blocks ?? 5000));
+      const logs = (await routedRpc(state.chainId, 'eth_getLogs', [{
+        address: stealth.ANNOUNCER,
+        topics: ['0x5f0eab8057630ba7676c49b4f21a0231414e79474595be8e4c432fbf6bf0f4e7'],
+        fromBlock: `0x${from.toString(16)}`, toBlock: 'latest',
+      }])) as { topics: string[]; data: string; transactionHash: string }[];
+      const found: { stealthAddress: string; txHash: string }[] = [];
+      for (const log of logs) {
+        // data: ephemeralPubKey bytes + metadata bytes (ABI dynamic pair)
+        const data = log.data.slice(2);
+        const ephOff = parseInt(data.slice(0, 64), 16) * 2;
+        const ephLen = parseInt(data.slice(ephOff, ephOff + 64), 16);
+        const ephHex = data.slice(ephOff + 64, ephOff + 64 + ephLen * 2);
+        const metaOff = parseInt(data.slice(64, 128), 16) * 2;
+        const viewTag = parseInt(data.slice(metaOff + 64, metaOff + 66), 16);
+        const ephemeralPub = new Uint8Array(ephHex.match(/../g)?.map((b) => parseInt(b, 16)) ?? []);
+        const hit = stealth.checkAnnouncement(keys, ephemeralPub, viewTag);
+        if (hit) found.push({ stealthAddress: hit.stealthAddress, txHash: log.transactionHash });
+      }
+      return { scanned: logs.length, fromBlock: from, toBlock: head, found };
+    }
     case 'masque:enableHere': {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       if (!tab?.id) throw new Error('No active tab');
