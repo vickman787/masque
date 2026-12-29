@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@0xbow/privacy-pools-v2-sdk": "^1.1.0",
     "@fontsource-variable/inter": "^6.0.1",
     "@scure/bip32": "^2.5.0",
     "@scure/bip39": "^2.5.0",

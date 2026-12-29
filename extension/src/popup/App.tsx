@@ -73,7 +73,7 @@ async function passkeyPrf(create: boolean): Promise<{ key: number[]; credentialI
   return { key: [...new Uint8Array(ext.prf.results.first)], credentialId: cred.id };
 }
 
-type Screen = 'welcome' | 'secure' | 'backup' | 'import' | 'unlock' | 'home' | 'strangers' | 'stranger' | 'firewall' | 'privacy' | 'send' | 'receive' | 'settings';
+type Screen = 'welcome' | 'secure' | 'backup' | 'import' | 'unlock' | 'home' | 'strangers' | 'stranger' | 'firewall' | 'privacy' | 'send' | 'receive' | 'settings' | 'fund';
 
 export function App() {
   const requestId = new URLSearchParams(window.location.search).get('request');
@@ -89,6 +89,9 @@ export function App() {
   const [sendTo, setSendTo] = useState('');
   const [sendAmt, setSendAmt] = useState('');
   const [notice, setNotice] = useState('');
+  const [fundAmt, setFundAmt] = useState('0.01');
+  const [fundNet, setFundNet] = useState<'sepolia' | 'bnb'>('sepolia');
+  const [fundResult, setFundResult] = useState<{ stage: string; depositTx?: string; withdrawTx?: string; pendingNotes: number } | null>(null);
 
   const refresh = useCallback(async () => {
     const s = await send<WalletState>({ type: 'masque:state' });
@@ -372,6 +375,7 @@ export function App() {
               <div className="kv"><span>Max loss if this dapp turns bad</span><span>{balances[selected.address] ? `${parseFloat(balances[selected.address] ?? '0').toFixed(4)} BNB` : '—'}</span></div>
             </div>
             <p className="sub">Max loss is the funding cap: this stranger only ever holds what you put in. It is not a smart-contract limit.</p>
+            <button className="btn" onClick={() => setScreen('fund')}>Top up privately</button>
             <button className="btn ghost" onClick={() => act(async () => {
               await send({ type: 'masque:disconnect', origin: selected.origin });
               await refresh(); setScreen('strangers');
@@ -450,6 +454,43 @@ export function App() {
             <p className="sub">Main wallet address. Dapps never see this; only share it with people you trust.</p>
             <div className="card mono" style={{ wordBreak: 'break-all' }}>{state.mainAddress ?? '—'}</div>
             <p className="sub">Stealth receiving (a one-time address per payer) arrives in Tier 4.</p>
+          </>
+        )}
+
+        {screen === 'fund' && selected && (
+          <>
+            <button style={{ background: 'none', border: 0, color: 'var(--muted)', textAlign: 'left', padding: 0 }} onClick={() => setScreen('stranger')}>← Stranger #{selected.index + 1}</button>
+            <h1 className="h1">Fund Stranger #{selected.index + 1}</h1>
+            <p className="sub">Privacy Pools v2. Deposit from main, ASP approval, then a relayed withdrawal with a zero-knowledge proof. The relayer pays gas; no on-chain link to your main wallet.</p>
+            <div className="seg" style={{ gridTemplateColumns: '1fr 1fr' }}>
+              <button className={fundNet === 'sepolia' ? 'on' : ''} onClick={() => setFundNet('sepolia')}>Sepolia dev</button>
+              <button className={fundNet === 'bnb' ? 'on' : ''} onClick={() => setFundNet('bnb')}>BNB mainnet</button>
+            </div>
+            <input className="field" placeholder={fundNet === 'bnb' ? 'Amount (BNB, min 0.02)' : 'Amount (Sepolia ETH)'} value={fundAmt} onChange={(e) => setFundAmt(e.target.value)} />
+            {fundNet === 'bnb' && <p className="sub" style={{ color: 'var(--amber)' }}>Mainnet: this spends real BNB plus keystore registration gas if first time. Exact amount: {fundAmt} BNB.</p>}
+            <div className="steps">
+              {['Deposited to the pool', 'Deposit approved', 'Relayed withdrawal (ZK proof)', 'Ready to use'].map((label, i) => {
+                const stageIdx = fundResult ? ['deposited', 'approved', 'relayed', 'ready'].indexOf(fundResult.stage) : -1;
+                const cls = fundResult?.stage === 'ready' || i <= stageIdx ? 'done' : i === stageIdx + 1 ? 'now' : 'todo';
+                return (
+                  <div className={`st ${cls}`} key={label}>
+                    <span className="n">{cls === 'done' ? '✓' : i + 1}</span>
+                    <div><div className="t1">{label}</div>
+                    {i === 1 && <div className="t2">Screened by 0xbow's association set. Often within an hour, up to 7 days.</div>}
+                    {i === 2 && <div className="t2">Relayer pays the gas, so the stranger never needs a visible top-up.</div>}</div>
+                  </div>
+                );
+              })}
+            </div>
+            {fundResult && <p className="sub">Stage: {fundResult.stage}{fundResult.pendingNotes ? ` · ${fundResult.pendingNotes} note(s) waiting for ASP approval` : ''}{fundResult.depositTx ? ` · deposit ${fundResult.depositTx.slice(0, 10)}…` : ''}</p>}
+            <button className="btn" onClick={() => act(async () => {
+              const r = await send<{ stage: string; depositTx?: string; withdrawTx?: string; pendingNotes: number }>({
+                type: 'masque:fundPrivate', recipient: selected.address, amount: fundAmt,
+                network: fundNet, confirmMainnet: fundNet === 'bnb',
+              });
+              setFundResult(r);
+              await refresh();
+            })}>Fund privately</button>
           </>
         )}
 

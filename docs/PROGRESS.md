@@ -120,3 +120,37 @@ None yet: testnet deploy still waits on faucet BNB for the deployer.
       review screen currently says decoded intent only.
 - Tier 2 next: Privacy Pools on Sepolia (needs Sepolia test ETH address
   amount confirmed), pre-deposit early because ASP can take 7 days.
+
+## Tier 2 — Privacy Pools (started Dec 29, ahead of Jan 5)
+
+### What works (verified Dec 29)
+- SDK `@0xbow/privacy-pools-v2-sdk@1.1.0` integrated, lazy-loaded
+  (3.87 MB chunk, gzip 1.64 MB, only loads on private funding).
+- **34/34 unit tests**: Sepolia/BNB configs exact, canonical
+  SecretDerivation payload, protocol keys deterministic per main wallet,
+  minimum-amount validation (0.02 BNB), p06 step mapping.
+- Live endpoint checks Dec 29: Sepolia RPC chain 11155111, dev ASP
+  public key matches spike, staging relayer `/v1/details` returns
+  entrypoint/poolVault matching the deployment and relayer signer
+  `0x4Ba5…f7`. Live relay contract differs from the quickstart's
+  processorAddress, so relayer info is derived at runtime from
+  `/v1/details` via `relayerInfoFromDetails`, never hand-copied.
+- Flow wired: background `masque:fundPrivate` (mainnet requires explicit
+  exact-amount confirmation flag), register keystore if needed, deposit,
+  discover notes, relayed withdraw to stranger when an ACTIVE note
+  exists; p06 fund screen with Sepolia/BNB switch and honest ASP wait
+  copy; ragequit helper present.
+- CSP connect-src now lists exactly: BSC RPCs, Sepolia RPC, dev+prod
+  ASP, staging+prod relayers, ipfs.io for circuit artifacts. Tier 3
+  replaces these with Nym hosts.
+
+### What's left in Tier 2
+- [ ] Sepolia test ETH in the main wallet, then a real deposit ->
+      ASP approval -> relayed withdrawal to a stranger, with tx hashes.
+- [ ] Note persistence: session storage is memory-only right now;
+      discoverNotes re-derives from chain, but local note state should
+      move to encrypted chrome.storage before the demo.
+- [ ] Private send tab wired to the same flow; batch/ppUSDT only if
+      time (Sepolia relay cannot prove batch/stealth/yield).
+- [ ] BNB mainnet tiny demo only after exact-amount approval, with
+      registerKeystore gas included in the ask.

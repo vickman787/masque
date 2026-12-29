@@ -21,7 +21,8 @@ describe('manifest (Leak Guard baseline)', () => {
     // Tier 1-2: background RPC to the two official BNB endpoints.
     // Tier 3 replaces these with the Nym hosts (Leak Guard).
     const csp = manifest.content_security_policy?.extension_pages ?? '';
-    expect(csp).toContain("connect-src 'self' https://bsc-dataseed.bnbchain.org https://bsc-testnet-dataseed.bnbchain.org");
+    expect(csp).toContain("connect-src 'self' https://bsc-dataseed.bnbchain.org");
+    expect(csp).toContain("https://api-v2.0xbow.io");
     expect(csp).not.toContain('https://*');
   });
 

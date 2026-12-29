@@ -376,6 +376,23 @@ async function handlePopupMessage(msg: Record<string, unknown>): Promise<unknown
       await save();
       return { hash, state: publicState() };
     }
+    case 'masque:fundPrivate': {
+      if (!mnemonic) throw new Error('Locked');
+      const { BNB_POOL, SEPOLIA_POOL, fundStranger } = await import('../lib/pools');
+      const config = msg.network === 'bnb' ? BNB_POOL : SEPOLIA_POOL;
+      if (config.chainId === 56 && msg.confirmMainnet !== true) {
+        throw new Error('Mainnet funding needs explicit exact-amount confirmation');
+      }
+      const recipient = String(msg.recipient) as Address;
+      const amountWei = parseEther(String(msg.amount));
+      const result = await fundStranger(config, deriveMain(mnemonic), recipient, amountWei);
+      const stranger = registry.list().find((x) => x.address === recipient);
+      if (stranger && result.stage === 'ready') {
+        stranger.fundedVia = 'private';
+        await save();
+      }
+      return result;
+    }
     case 'masque:setChain':
       if (!CHAINS[Number(msg.chainId)]) throw new Error('Unsupported chain');
       state.chainId = Number(msg.chainId);
