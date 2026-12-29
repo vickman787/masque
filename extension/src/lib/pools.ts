@@ -217,7 +217,7 @@ export async function buildSession(
     walletInteractor: { type: 'viem', walletClient: walletClient as never },
     // ipfs.io 403s some networks (found live Dec 29); pinata/filebase first.
     circuitGatewayUrls: ['https://gateway.pinata.cloud/ipfs', 'https://ipfs.filebase.io/ipfs', ...sdk.DEFAULT_IPFS_GATEWAY_URLS],
-    circuitManifest: prefixManifest(sdk.DEFAULT_CIRCUIT_MANIFEST),
+    circuitManifest: prefixManifest(sdk.DEFAULT_CIRCUIT_MANIFEST) as never,
   });
   if (transport) {
     const { RoutedHttpClient } = await import('./poolHttp');
