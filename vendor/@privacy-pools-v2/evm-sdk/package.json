@@ -1,0 +1,36 @@
+{
+  "name": "@privacy-pools-v2/evm-sdk",
+  "version": "1.2.0",
+  "description": "Privacy Pools V2 EVM-specific SDK \u2014 viem/LiFi-backed chain adapters, pool sessions, and stealth-address module built on @privacy-pools-v2/core-sdk",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./stealth": {
+      "types": "./dist/stealth.d.ts",
+      "import": "./dist/stealth.js",
+      "require": "./dist/stealth.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@lifi/types": "^17.0.0",
+    "@noble/ciphers": "2.1.1",
+    "@noble/curves": "2.0.1",
+    "@noble/hashes": "2.0.1",
+    "@privacy-pools-v2/core-sdk": "file:../core-sdk",
+    "circomlibjs": "0.1.7",
+    "snarkjs": "0.7.5",
+    "viem": "2.45.3",
+    "zod": "^4.3.6"
+  }
+}
