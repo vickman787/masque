@@ -182,3 +182,14 @@ the install-time permission warning is the cost.
 CSP note (Tier 1): `extension_pages` CSP also binds the service worker,
 so Tier 1–2 allow exactly the two official BSC RPC hosts in
 `connect-src`. Tier 3 removes them and allows only the Nym hosts.
+
+## 2026-12-29 — Nym blob-worker test: direct offscreen wins
+
+Throwaway MV3 extension test (docs/spikes/nym.md addendum): mix-fetch
+3.1.2's blob worker runs under `extension_pages` CSP in a direct
+extension page — tunnel starts, keys load, gateway websocket opens, no
+CSP violation. The sandboxed-iframe workaround fails on IndexedDB
+(`Version cannot be zero`, unique origin). Tier 3 therefore hosts
+mixFetch in the offscreen document directly. Full round-trip was
+blocked only by the VM egress proxy closing the gateway websocket;
+re-verify in Vickman's Chrome at Tier 3 start.

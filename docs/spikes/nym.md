@@ -373,3 +373,31 @@ with the pass conditions from its checklist:
   — `package.json`, READMEs, `dist/*.d.ts`, and text inspection of the
   browser bundle/worker (worker construction, singleton, storage, absence
   of SharedArrayBuffer). Package code was read, not executed.
+
+## Addendum 2026-12-29 — blob-worker test RUN (throwaway extension)
+
+Test: MV3 extension, `extension_pages` CSP
+`script-src 'self' 'wasm-unsafe-eval'; object-src 'self';
+connect-src 'self' https://validator.nymtech.net wss: https://api.ipify.org`,
+`@nymproject/mix-fetch@3.1.2` bundled (18.5 MB esbuild IIFE), Chromium
+via Playwright, VM egress through a local forwarding proxy.
+
+**Direct extension page (offscreen shape): blob worker is NOT blocked.**
+Console: `[smolmix] starting tunnel...`, storage opened, cryptographic
+keys loaded, `Websocket to "wss://gateway26.petroff-staking.space:9001/"
+is now open!` (second run: `bwnymalpha.gutss.website:9001`). No CSP
+violation. Tunnel setup then failed in this VM only:
+`gateway client error: Connection closed normally` after ~30 s of
+handshake, consistent across two gateways — the VM egress proxy
+(MITM TLS, auth) appears to kill the long-lived gateway websocket.
+Full mixFetch round-trip therefore remains unproven in the VM and must
+be re-run in Vickman's Chrome; the CSP question itself is settled.
+
+**Sandboxed iframe variant: FAILS as shipped.**
+`storage error: failed to open the db file: Version cannot be zero` —
+the sandbox page's unique origin breaks mix-tunnel's IndexedDB identity
+store. Sandbox workaround is dead unless identity storage is patched.
+
+**Decision:** Tier 3 hosts mixFetch directly in the offscreen document.
+No sandbox, no packaged-worker fork. Remaining Tier 3 risks are
+network-shaped (gateway handshake, latency, exit policy), not CSP.
