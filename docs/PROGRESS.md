@@ -234,3 +234,12 @@ None yet: testnet deploy still waits on faucet BNB for the deployer.
       relayer traffic routing through mixFetch still to verify —
       SDK relayer calls may bypass the routed transport).
 - [ ] Decrypt-balance permit flow in UI; unshield.
+
+## Tier 6 — Ship prep (started Dec 29)
+
+- Judge-first README: badges, money meaning, 90-second no-keys verify,
+  10-row measured evidence table, sponsor table, honest pending proofs.
+- Landing page in `site/` matching d03 (hero, four cards, real
+  screenshots), screenshot `docs/tier6-landing.png` verified visually.
+- Left: deploy landing + test dapp, demo video, X post, HackQuest
+  submission (approval first), organizer multi-track question by Jan 3.
