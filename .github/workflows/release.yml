@@ -1,0 +1,28 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Zip extension
+        run: |
+          cd dist && zip -r "../masque-extension-${GITHUB_REF_NAME}.zip" . && cd ..
+          sha256sum "masque-extension-${GITHUB_REF_NAME}.zip" > "masque-extension-${GITHUB_REF_NAME}.zip.sha256"
+          cat "masque-extension-${GITHUB_REF_NAME}.zip.sha256"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "masque-extension-${GITHUB_REF_NAME}.zip" "masque-extension-${GITHUB_REF_NAME}.zip.sha256" --title "Masque $GITHUB_REF_NAME" --notes "Install: https://masque.verdiktlabs.site/install.html"
