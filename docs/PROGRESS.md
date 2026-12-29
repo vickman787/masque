@@ -186,6 +186,7 @@ None yet: testnet deploy still waits on faucet BNB for the deployer.
       client. Final Leak Guard CSP: connect-src 'self' +
       validator.nymtech.net + wss: + api.ipify.org only; direct RPC is
       CSP-blocked even with mixnet off (46/46 tests, e2e fail-closed).
-- [ ] d01 privacy report + exported docs/ROUTING-REPORT.md + JSON.
-- [ ] WebSocket wrapper note: broad wss: in CSP means Leak Guard must
-      wrap WebSocket too; report must name that limit.
+- [x] d01 privacy report live from route log + wallet state, Export
+      downloads ROUTING-REPORT.md + routing-report.json; committed
+      docs/ROUTING-REPORT.md records the Dec 29 fail-closed run and
+      names the broad wss: CSP limit honestly (48/48 tests).
