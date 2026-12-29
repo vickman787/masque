@@ -1,0 +1,30 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Built manifest keeps Leak Guard CSP
+        run: |
+          node -e "const m=require('./dist/manifest.json');const csp=m.content_security_policy?.extension_pages||'';if(!csp.includes(\"connect-src 'self'\")){console.error('CSP missing connect-src self:',csp);process.exit(1)}console.log('CSP ok:',csp)"
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge test --root contracts -vv
