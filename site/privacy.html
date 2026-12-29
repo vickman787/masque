@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Masque Privacy Policy</title><link rel="icon" href="mark.svg">
+<style>body{margin:0;background:#0E0B2B;color:#F4F2FF;font-family:Inter,system-ui,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:48px 20px}h1{font-size:38px}p,li{color:#ABA5D8;line-height:1.7}
+a{color:#B9A4FF}code{background:#201A52;padding:2px 7px;border-radius:6px;color:#B9A4FF}</style></head>
+<body><div class="wrap"><img src="mark.svg" width="44" alt="Masque">
+<h1>Masque Privacy Policy</h1>
+<p>Last updated December 29, 2026. Masque is a self-custody browser wallet by Verdikt Labs. It collects no personal data.</p>
+<h2>What stays on your device</h2>
+<ul><li>Your recovery phrase and keys, encrypted with your password or passkey in local extension storage. They never leave your device and we cannot recover them.</li>
+<li>Your stranger addresses, sessions, approvals and routing log, stored locally.</li></ul>
+<h2>What leaves your device, and why</h2>
+<ul>
+<li><b>Blockchain RPC requests</b> (balances, transactions) sent through the Nym mixnet when it is on, so the RPC provider does not see your IP address. All strangers share one mixnet exit IP.</li>
+<li><b>Privacy Pools</b>: deposits and withdrawals you initiate go to the 0xbow Privacy Pools contracts, ASP and relayer. The ASP checks deposits against its compliance list.</li>
+<li><b>Nym mixnet</b>: encrypted packets through Nym gateways and mix nodes for network requests.</li>
+<li><b>Zama</b>: confidential-balance operations you initiate go to the Zama relayer on BSC testnet.</li>
+</ul>
+<h2>What we never do</h2>
+<ul><li>No analytics, no tracking, no ads, no sale of data.</li>
+<li>No account, no email, no identity collection.</li>
+<li>Masque is hidden from websites until you click "Use Masque here"; a site only ever sees the one stranger address you connect with, never your main wallet or other strangers.</li></ul>
+<h2>Permissions</h2>
+<p><code>storage</code> keeps your encrypted wallet locally. <code>activeTab</code> and <code>scripting</code> inject the provider only on the tab where you click "Use Masque here". <code>offscreen</code> hosts the Nym mixnet tunnel. <code>alarms</code> handles session expiry. Host access is used only for that user-clicked injection; there are no auto-injected content scripts.</p>
+<h2>Contact</h2>
+<p>GitHub: <a href="https://github.com/vickman787/masque">github.com/vickman787/masque</a> · X: <a href="https://x.com/verdiktlabs">@verdiktlabs</a></p>
+<p><a href="./">← Back to Masque</a></p>
+</div></body></html>
