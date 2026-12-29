@@ -91,6 +91,7 @@ export function App() {
   const [notice, setNotice] = useState('');
   const [fundAmt, setFundAmt] = useState('0.01');
   const [fundNet, setFundNet] = useState<'sepolia' | 'bnb'>('sepolia');
+  const [sendMode, setSendMode] = useState<'public' | 'private'>('public');
   const [fundResult, setFundResult] = useState<{ stage: string; depositTx?: string; withdrawTx?: string; pendingNotes: number } | null>(null);
 
   const refresh = useCallback(async () => {
@@ -433,18 +434,41 @@ export function App() {
           <>
             <h1 className="h1">Send</h1>
             <div className="seg">
-              <button className="on">Public</button>
-              <button disabled title="Tier 2">Private · Tier 2</button>
+              <button className={sendMode === 'public' ? 'on' : ''} onClick={() => setSendMode('public')}>Public</button>
+              <button className={sendMode === 'private' ? 'on' : ''} onClick={() => setSendMode('private')}>Private</button>
               <button disabled title="Tier 4">Stealth · Tier 4</button>
             </div>
-            <p className="sub">Public send from your main wallet. Private (Privacy Pools) and stealth arrive in later tiers.</p>
-            <input className="field mono" placeholder="Recipient 0x…" value={sendTo} onChange={(e) => setSendTo(e.target.value)} />
-            <input className="field" placeholder="Amount (BNB)" value={sendAmt} onChange={(e) => setSendAmt(e.target.value)} />
-            <button className="btn" onClick={() => act(async () => {
-              const r = await send<{ hash: string; explorer: string }>({ type: 'masque:sendPublic', to: sendTo, amountBnb: sendAmt });
-              setNotice(`Sent. ${r.explorer}`);
-              await refresh();
-            })}>Review send</button>
+            {sendMode === 'public' ? (
+              <>
+                <p className="sub">Public send from your main wallet. The recipient sees your main address.</p>
+                <input className="field mono" placeholder="Recipient 0x…" value={sendTo} onChange={(e) => setSendTo(e.target.value)} />
+                <input className="field" placeholder="Amount (BNB)" value={sendAmt} onChange={(e) => setSendAmt(e.target.value)} />
+                <button className="btn" onClick={() => act(async () => {
+                  const r = await send<{ hash: string; explorer: string }>({ type: 'masque:sendPublic', to: sendTo, amountBnb: sendAmt });
+                  setNotice(`Sent. ${r.explorer}`);
+                  await refresh();
+                })}>Review send</button>
+              </>
+            ) : (
+              <>
+                <p className="sub">Private send through Privacy Pools v2: deposit, ASP approval (often within an hour, up to 7 days), relayed withdrawal to the recipient. No on-chain link to your main wallet.</p>
+                <div className="seg" style={{ gridTemplateColumns: '1fr 1fr' }}>
+                  <button className={fundNet === 'sepolia' ? 'on' : ''} onClick={() => setFundNet('sepolia')}>Sepolia dev</button>
+                  <button className={fundNet === 'bnb' ? 'on' : ''} onClick={() => setFundNet('bnb')}>BNB mainnet</button>
+                </div>
+                <input className="field mono" placeholder="Recipient 0x…" value={sendTo} onChange={(e) => setSendTo(e.target.value)} />
+                <input className="field" placeholder={fundNet === 'bnb' ? 'Amount (BNB, min 0.02)' : 'Amount (Sepolia ETH)'} value={sendAmt} onChange={(e) => setSendAmt(e.target.value)} />
+                {fundNet === 'bnb' && <p className="sub" style={{ color: 'var(--amber)' }}>Mainnet: spends real BNB plus keystore gas if first time. Exact amount: {sendAmt} BNB.</p>}
+                <button className="btn" onClick={() => act(async () => {
+                  const r = await send<{ stage: string; pendingNotes: number }>({
+                    type: 'masque:fundPrivate', recipient: sendTo, amount: sendAmt,
+                    network: fundNet, confirmMainnet: fundNet === 'bnb',
+                  });
+                  setNotice(r.stage === 'ready' ? 'Private send relayed.' : `Deposited. ${r.pendingNotes} note(s) waiting for ASP approval; reopen to complete.`);
+                  await refresh();
+                })}>Send privately</button>
+              </>
+            )}
           </>
         )}
 

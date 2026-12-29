@@ -143,7 +143,7 @@ export async function deriveProtocolKeys(main: HDAccount) {
  * when the user funds privately. Circuit artifacts come from IPFS with
  * the SDK manifest digests checked; Tier 3 routes this through mixFetch.
  */
-export async function buildSession(config: PoolConfig, main: HDAccount) {
+export async function buildSession(config: PoolConfig, main: HDAccount, storageKey?: Uint8Array) {
   const sdk = await import('@0xbow/privacy-pools-v2-sdk');
   const protocolKeys = await deriveProtocolKeys(main);
   const walletClient = createWalletClient({
@@ -165,7 +165,7 @@ export async function buildSession(config: PoolConfig, main: HDAccount) {
     const details = await res.json();
     relayers.push(sdk.relayerInfoFromDetails({ url: r.url, name: r.name, status: 'active' }, details));
   }
-  const session = await sdk.PoolSessionBuilder.fromConfig({
+  const builder = sdk.PoolSessionBuilder.fromConfig({
     chainId: config.chainId,
     rpcUrl: config.rpcUrl,
     ownerAddress: main.address,
@@ -178,8 +178,14 @@ export async function buildSession(config: PoolConfig, main: HDAccount) {
     walletInteractor: { type: 'viem', walletClient: walletClient as never },
     circuitGatewayUrls: [...sdk.DEFAULT_IPFS_GATEWAY_URLS],
     circuitManifest: sdk.DEFAULT_CIRCUIT_MANIFEST,
-    persistentStorage: { type: 'memory' },
-  }).create();
+  });
+  if (storageKey) {
+    const { EncryptedPoolStorage, chromeStore } = await import('./poolStorage');
+    builder.withStorageService(
+      new EncryptedPoolStorage(chromeStore(), storageKey, String(config.chainId)) as never,
+    );
+  }
+  const session = await builder.create();
   return session;
 }
 
@@ -202,10 +208,11 @@ export async function fundStranger(
   main: HDAccount,
   strangerAddress: Address,
   amountWei: bigint,
+  storageKey?: Uint8Array,
 ): Promise<FundResult> {
   const invalid = validateFundAmount(config, amountWei);
   if (invalid) throw new Error(invalid);
-  const session = await buildSession(config, main);
+  const session = await buildSession(config, main, storageKey);
   if (!(await session.isKeystoreRegistered())) {
     await session.registerKeystore();
   }
@@ -249,8 +256,8 @@ export async function completeFunding(
 }
 
 /** Emergency exit: ragequit a note back to the main wallet. */
-export async function ragequitNote(config: PoolConfig, main: HDAccount, commitment: Hex): Promise<string> {
-  const session = await buildSession(config, main);
+export async function ragequitNote(config: PoolConfig, main: HDAccount, commitment: Hex, storageKey?: Uint8Array): Promise<string> {
+  const session = await buildSession(config, main, storageKey);
   const prepared = await session.prepareRageQuit({ commitment } as never);
   const result = await session.rageQuit(prepared as never);
   return (result as { txHash: string }).txHash;

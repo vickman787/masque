@@ -147,10 +147,12 @@ None yet: testnet deploy still waits on faucet BNB for the deployer.
 ### What's left in Tier 2
 - [ ] Sepolia test ETH in the main wallet, then a real deposit ->
       ASP approval -> relayed withdrawal to a stranger, with tx hashes.
-- [ ] Note persistence: session storage is memory-only right now;
-      discoverNotes re-derives from chain, but local note state should
-      move to encrypted chrome.storage before the demo.
-- [ ] Private send tab wired to the same flow; batch/ppUSDT only if
-      time (Sepolia relay cannot prove batch/stealth/yield).
+- [x] Note persistence: EncryptedPoolStorage (AES-GCM, seed-derived key,
+      chain-namespaced) over chrome.storage.local, wired via
+      withStorageService; 38/38 tests incl. plaintext-hidden-at-rest and
+      wrong-key rejection.
+- [x] Private send tab wired to the same flow (Sepolia/BNB switch,
+      exact-amount mainnet warning); batch/ppUSDT only if time
+      (Sepolia relay cannot prove batch/stealth/yield).
 - [ ] BNB mainnet tiny demo only after exact-amount approval, with
       registerKeystore gas included in the ask.

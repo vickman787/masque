@@ -12,6 +12,7 @@ import {
   encryptVaultWithKey,
   encryptVaultWithPassword,
   isValidMnemonic,
+  seedBytes,
   type Vault,
 } from '../lib/keyring';
 import { StrangerRegistry, type Stranger } from '../lib/strangers';
@@ -385,7 +386,7 @@ async function handlePopupMessage(msg: Record<string, unknown>): Promise<unknown
       }
       const recipient = String(msg.recipient) as Address;
       const amountWei = parseEther(String(msg.amount));
-      const result = await fundStranger(config, deriveMain(mnemonic), recipient, amountWei);
+      const result = await fundStranger(config, deriveMain(mnemonic), recipient, amountWei, seedBytes(mnemonic));
       const stranger = registry.list().find((x) => x.address === recipient);
       if (stranger && result.stage === 'ready') {
         stranger.fundedVia = 'private';
