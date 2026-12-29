@@ -35,6 +35,7 @@ type Transport = (
 async function buildSdk(main: HDAccount, transport?: Transport) {
   const sdk = await import('@zama-fhe/sdk');
   const viemAdapter = await import('@zama-fhe/sdk/viem');
+  const { web } = await import('@zama-fhe/sdk/web');
   const chain = {
     id: 97,
     name: 'BNB Chain testnet',
@@ -56,6 +57,7 @@ async function buildSdk(main: HDAccount, transport?: Transport) {
   const walletClient = createWalletClient({ account: main, chain, transport: http(ZAMA_BSC_TESTNET.rpcUrl, fetchFn ? { fetchFn } : undefined) });
   const config = viemAdapter.createConfig({
     chains: [sdk.bscTestnet],
+    relayers: { [sdk.bscTestnet.id]: web() },
     publicClient: publicClient as never,
     walletClient: walletClient as never,
   } as never);

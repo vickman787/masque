@@ -143,6 +143,17 @@ export async function deriveProtocolKeys(main: HDAccount) {
  * when the user funds privately. Circuit artifacts come from IPFS with
  * the SDK manifest digests checked; Tier 3 routes this through mixFetch.
  */
+// SDK 1.1.0 manifest digests lack the 0x prefix its own validator
+// requires (found live Dec 29); prefix every *Sha256 field.
+export function prefixManifest(manifest: Record<string, Record<string, string>>) {
+  return Object.fromEntries(Object.entries(manifest).map(([name, entry]) => [
+    name,
+    Object.fromEntries(Object.entries(entry).map(([k, v]) => [
+      k, k.endsWith('Sha256') && !v.startsWith('0x') ? `0x${v}` : v,
+    ])),
+  ]));
+}
+
 export type PoolTransport = (
   url: string,
   init: { method: string; headers: Record<string, string>; body?: string | undefined; binary?: boolean },
@@ -204,8 +215,9 @@ export async function buildSession(
     relayers,
     // SDK bundles its own viem; runtime shape is identical, types are not.
     walletInteractor: { type: 'viem', walletClient: walletClient as never },
-    circuitGatewayUrls: [...sdk.DEFAULT_IPFS_GATEWAY_URLS],
-    circuitManifest: sdk.DEFAULT_CIRCUIT_MANIFEST,
+    // ipfs.io 403s some networks (found live Dec 29); pinata/filebase first.
+    circuitGatewayUrls: ['https://gateway.pinata.cloud/ipfs', 'https://ipfs.filebase.io/ipfs', ...sdk.DEFAULT_IPFS_GATEWAY_URLS],
+    circuitManifest: prefixManifest(sdk.DEFAULT_CIRCUIT_MANIFEST),
   });
   if (transport) {
     const { RoutedHttpClient } = await import('./poolHttp');
