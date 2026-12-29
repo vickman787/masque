@@ -445,7 +445,7 @@ export function App() {
             <button className="btn ghost" onClick={() => act(async () => {
               await send({ type: 'masque:setMixnet', enabled: !state.mixnetEnabled });
               await refresh();
-            })}>{state.mixnetEnabled ? 'Turn mixnet off (direct RPC)' : 'Turn mixnet on'}</button>
+            })}>{state.mixnetEnabled ? 'Turn mixnet off (requests blocked by CSP)' : 'Turn mixnet on'}</button>
           </>
         )}
 

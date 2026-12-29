@@ -54,7 +54,17 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           headers: msg.headers ?? {},
           body: msg.body ?? undefined,
         });
-        const text = await res.text();
+        let text: string;
+        if (msg.binary) {
+          const buf = new Uint8Array(await res.arrayBuffer());
+          let bin = '';
+          for (let i = 0; i < buf.length; i += 0x8000) {
+            bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+          }
+          text = btoa(bin);
+        } else {
+          text = await res.text();
+        }
         sendResponse({ ok: true, status: res.status, text, latencyMs: Date.now() - started });
       } catch (e) {
         sendResponse({

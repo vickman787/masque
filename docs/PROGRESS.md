@@ -180,10 +180,12 @@ None yet: testnet deploy still waits on faucet BNB for the deployer.
 ### What's left in Tier 3
 - [ ] Live tunnel round-trip in Vickman's Chrome (VM egress proxy kills
       the gateway websocket; exit IP + latency for 3+ real flows).
-- [ ] Privacy Pools SDK traffic through mixFetch: inject HTTP client /
-      RPC interactor so ASP, relayer, IPFS circuit fetches route too.
-      Until then CSP still lists those hosts; final Leak Guard CSP is
-      connect-src 'self' + validator + wss: only.
+- [x] Privacy Pools SDK traffic through mixFetch: RoutedHttpClient
+      (ASP/relayer/IPFS, binary-safe for circuit artifacts), wallet
+      client fetchFn, and ViemRPCInteractor over a routed public
+      client. Final Leak Guard CSP: connect-src 'self' +
+      validator.nymtech.net + wss: + api.ipify.org only; direct RPC is
+      CSP-blocked even with mixnet off (46/46 tests, e2e fail-closed).
 - [ ] d01 privacy report + exported docs/ROUTING-REPORT.md + JSON.
 - [ ] WebSocket wrapper note: broad wss: in CSP means Leak Guard must
       wrap WebSocket too; report must name that limit.

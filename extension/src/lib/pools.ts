@@ -2,7 +2,7 @@
 // Sepolia first for development; BNB mainnet only for the final tiny demo
 // after exact-amount approval. Addresses/endpoints from the official
 // deployment docs, verified in docs/spikes/privacy-pools.md (V4/V5).
-import { createWalletClient, http, keccak256, toBytes, type Address, type Hex } from 'viem';
+import { createPublicClient, createWalletClient, http, keccak256, toBytes, type Address, type Hex } from 'viem';
 import type { HDAccount } from 'viem/accounts';
 
 export const NATIVE_ASSET = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' as Address;
@@ -143,12 +143,32 @@ export async function deriveProtocolKeys(main: HDAccount) {
  * when the user funds privately. Circuit artifacts come from IPFS with
  * the SDK manifest digests checked; Tier 3 routes this through mixFetch.
  */
-export async function buildSession(config: PoolConfig, main: HDAccount, storageKey?: Uint8Array) {
+export type PoolTransport = (
+  url: string,
+  init: { method: string; headers: Record<string, string>; body?: string | undefined; binary?: boolean },
+) => Promise<{ status: number; text: string }>;
+
+export async function buildSession(
+  config: PoolConfig,
+  main: HDAccount,
+  storageKey?: Uint8Array,
+  transport?: PoolTransport,
+) {
   const sdk = await import('@0xbow/privacy-pools-v2-sdk');
   const protocolKeys = await deriveProtocolKeys(main);
   const walletClient = createWalletClient({
     account: main,
-    transport: http(config.rpcUrl),
+    transport: http(config.rpcUrl, transport ? {
+      fetchFn: async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input.toString();
+        const res = await transport(url, {
+          method: init?.method ?? 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: typeof init?.body === 'string' ? init.body : undefined,
+        });
+        return new Response(res.text, { status: res.status, headers: { 'content-type': 'application/json' } });
+      },
+    } : undefined),
     chain: {
       id: config.chainId,
       name: config.name,
@@ -160,10 +180,18 @@ export async function buildSession(config: PoolConfig, main: HDAccount, storageK
   // never hand-copied (live Sepolia relay differs from the quickstart).
   const relayers = [];
   for (const r of config.relayers) {
-    const res = await fetch(`${r.url}/v1/details/evm/${config.chainId}`);
-    if (!res.ok) throw new Error(`Relayer details failed: ${res.status}`);
-    const details = await res.json();
-    relayers.push(sdk.relayerInfoFromDetails({ url: r.url, name: r.name, status: 'active' }, details));
+    const detailsUrl = `${r.url}/v1/details/evm/${config.chainId}`;
+    let details: unknown;
+    if (transport) {
+      const res = await transport(detailsUrl, { method: 'GET', headers: {} });
+      if (res.status !== 200) throw new Error(`Relayer details failed: ${res.status}`);
+      details = JSON.parse(res.text);
+    } else {
+      const res = await fetch(detailsUrl);
+      if (!res.ok) throw new Error(`Relayer details failed: ${res.status}`);
+      details = await res.json();
+    }
+    relayers.push(sdk.relayerInfoFromDetails({ url: r.url, name: r.name, status: 'active' }, details as never));
   }
   const builder = sdk.PoolSessionBuilder.fromConfig({
     chainId: config.chainId,
@@ -179,6 +207,29 @@ export async function buildSession(config: PoolConfig, main: HDAccount, storageK
     circuitGatewayUrls: [...sdk.DEFAULT_IPFS_GATEWAY_URLS],
     circuitManifest: sdk.DEFAULT_CIRCUIT_MANIFEST,
   });
+  if (transport) {
+    const { RoutedHttpClient } = await import('./poolHttp');
+    builder.withHttpClient(new RoutedHttpClient(transport) as never);
+    const fetchFn = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      const res = await transport(url, {
+        method: init?.method ?? 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: typeof init?.body === 'string' ? init.body : undefined,
+      });
+      return new Response(res.text, { status: res.status, headers: { 'content-type': 'application/json' } });
+    };
+    const publicClient = createPublicClient({
+      transport: http(config.rpcUrl, { fetchFn }),
+      chain: {
+        id: config.chainId,
+        name: config.name,
+        nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
+        rpcUrls: { default: { http: [config.rpcUrl] } },
+      },
+    });
+    builder.withRpcInteractor(new sdk.ViemRPCInteractor({ publicClient: publicClient as never }) as never);
+  }
   if (storageKey) {
     const { EncryptedPoolStorage, chromeStore } = await import('./poolStorage');
     builder.withStorageService(
@@ -209,10 +260,11 @@ export async function fundStranger(
   strangerAddress: Address,
   amountWei: bigint,
   storageKey?: Uint8Array,
+  transport?: PoolTransport,
 ): Promise<FundResult> {
   const invalid = validateFundAmount(config, amountWei);
   if (invalid) throw new Error(invalid);
-  const session = await buildSession(config, main, storageKey);
+  const session = await buildSession(config, main, storageKey, transport);
   if (!(await session.isKeystoreRegistered())) {
     await session.registerKeystore();
   }
@@ -256,8 +308,8 @@ export async function completeFunding(
 }
 
 /** Emergency exit: ragequit a note back to the main wallet. */
-export async function ragequitNote(config: PoolConfig, main: HDAccount, commitment: Hex, storageKey?: Uint8Array): Promise<string> {
-  const session = await buildSession(config, main, storageKey);
+export async function ragequitNote(config: PoolConfig, main: HDAccount, commitment: Hex, storageKey?: Uint8Array, transport?: PoolTransport): Promise<string> {
+  const session = await buildSession(config, main, storageKey, transport);
   const prepared = await session.prepareRageQuit({ commitment } as never);
   const result = await session.rageQuit(prepared as never);
   return (result as { txHash: string }).txHash;

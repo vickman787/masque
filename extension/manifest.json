@@ -14,7 +14,7 @@
     "type": "module"
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' https://bsc-dataseed.bnbchain.org https://bsc-testnet-dataseed.bnbchain.org https://ethereum-sepolia-rpc.publicnode.com https://api-dev.0xbow.io https://api-v2.0xbow.io https://relayer-v2-staging-149184580131.us-east1.run.app https://relayer-v2-prod-149184580131.us-east1.run.app https://ipfs.io https://validator.nymtech.net wss: https://api.ipify.org"
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' https://validator.nymtech.net wss: https://api.ipify.org"
   },
   "description": "Every dapp meets a stranger. Your real wallet stays hidden, and every signature is checked.",
   "icons": {

@@ -98,28 +98,34 @@ async function refreshTunnelState(): Promise<TunnelState> {
 }
 
 /** Leak Guard transport: mixnet or blocked, direct only if user disabled mixnet. */
-const routedTransport: Transport = async (url, init) => {
+const routedTransport = async (url: string, init: { method: string; headers: Record<string, string>; body?: string | undefined; binary?: boolean | undefined }, kind = 'rpc') => {
   const host = new URL(url).host;
   const started = Date.now();
   if (state.mixnetEnabled) await refreshTunnelState();
   const route = decideRoute({ mixnetEnabled: state.mixnetEnabled, tunnelState });
   if (route === 'blocked') {
-    routeLog.record({ host, route, latencyMs: 0, ok: false, kind: 'rpc' });
+    routeLog.record({ host, route, latencyMs: 0, ok: false, kind });
     throw new Error('Mixnet tunnel is not up. Request blocked by Leak Guard (no direct fallback).');
   }
   if (route === 'direct') {
-    const res = await fetch(url, init);
-    routeLog.record({ host, route, latencyMs: Date.now() - started, ok: res.ok, kind: 'rpc' });
+    const res = await fetch(url, { method: init.method, headers: init.headers, ...(init.body ? { body: init.body } : {}) });
+    routeLog.record({ host, route, latencyMs: Date.now() - started, ok: res.ok, kind });
+    if (init.binary) {
+      const buf = new Uint8Array(await res.arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+      return { status: res.status, text: btoa(bin) };
+    }
     return { status: res.status, text: await res.text() };
   }
   const res = await chrome.runtime.sendMessage({ type: 'masque:mix:fetch', url, ...init });
-  routeLog.record({ host, route, latencyMs: res?.latencyMs ?? Date.now() - started, ok: !!res?.ok, kind: 'rpc' });
+  routeLog.record({ host, route, latencyMs: res?.latencyMs ?? Date.now() - started, ok: !!res?.ok, kind });
   if (!res?.ok) throw new Error(res?.error ?? 'mixFetch failed');
   return { status: res.status, text: res.text };
 };
 
 function routedRpc(chainId: number, method: string, params: unknown[] = []): Promise<unknown> {
-  return rpc(chainId, method, params, routedTransport);
+  return rpc(chainId, method, params, routedTransport as Transport);
 }
 
 async function unlockWith(phrase: string): Promise<void> {
@@ -443,7 +449,7 @@ async function handlePopupMessage(msg: Record<string, unknown>): Promise<unknown
       }
       const recipient = String(msg.recipient) as Address;
       const amountWei = parseEther(String(msg.amount));
-      const result = await fundStranger(config, deriveMain(mnemonic), recipient, amountWei, seedBytes(mnemonic));
+      const result = await fundStranger(config, deriveMain(mnemonic), recipient, amountWei, seedBytes(mnemonic), (url, init) => routedTransport(url, init, 'pools'));
       const stranger = registry.list().find((x) => x.address === recipient);
       if (stranger && result.stage === 'ready') {
         stranger.fundedVia = 'private';

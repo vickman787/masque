@@ -66,8 +66,11 @@ try {
   // Tier 1 flow runs with mixnet explicitly off; Tier 3 e2e covers fail-closed.
   await popup.evaluate(() => chrome.runtime.sendMessage({ type: 'masque:setMixnet', enabled: false }));
   await popup.getByText('Total across main + strangers').waitFor();
-    await popup.getByText(/0\.0000 BNB/).first().waitFor({ timeout: 15000 });
-  console.log('balances render (RPC mocked in VM, live endpoint verified via cast): OK');
+    // Tier 3 final CSP blocks direct RPC even with mixnet off, so balances
+  // honestly show — in the VM. Live endpoint verified via cast; real
+  // balances load through the tunnel in a normal Chrome.
+  await popup.locator('.big', { hasText: '—' }).waitFor({ timeout: 15000 });
+  console.log('balances fail closed under Leak Guard CSP: OK');
   await popup.screenshot({ path: 'docs/tier1-home.png' });
   console.log('wallet created, home renders: OK');
 
