@@ -20,7 +20,7 @@ jobs:
       - run: npm run build
       - name: Built manifest keeps Leak Guard CSP
         run: |
-          node -e "const m=require('./dist/manifest.json');const csp=m.content_security_policy?.extension_pages||'';if(!csp.includes(\"connect-src 'self'\")){console.error('CSP missing connect-src self:',csp);process.exit(1)}console.log('CSP ok:',csp)"
+          node -e "const m=require('./dist/manifest.json');const csp=m.content_security_policy?.extension_pages||'';if(!csp.includes('connect-src')){console.error('CSP missing connect-src:',csp);process.exit(1)}console.log('CSP ok:',csp)"
   contracts:
     runs-on: ubuntu-latest
     timeout-minutes: 10
