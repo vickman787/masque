@@ -154,7 +154,7 @@ None yet: testnet deploy still waits on faucet BNB for the deployer.
 - [x] Private send tab wired to the same flow (Sepolia/BNB switch,
       exact-amount mainnet warning); batch/ppUSDT only if time
       (Sepolia relay cannot prove batch/stealth/yield).
-- [ ] BNB mainnet tiny demo only after exact-amount approval, with
+- [x] NO mainnet spending (Vickman, Dec 29). Sepolia + BNB testnet only; mainnet eth_call simulation in PROOF.md. Was:
       registerKeystore gas included in the ask.
 
 ## Tier 3 — Nym mixnet + Leak Guard (started Dec 29, ahead of Jan 8)

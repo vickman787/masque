@@ -59,6 +59,10 @@ Contracts: `forge test --root contracts -vv` (6/6)
 | Nym | `@nymproject/mix-fetch@3.1.2` in the offscreen document; all RPC/ASP/relayer/IPFS traffic routed; Leak Guard CSP; exportable routing report | `extension/src/offscreen/main.ts`, `extension/src/lib/routing.ts` |
 | Zama | `@zama-fhe/sdk@3.10.0`, `bscTestnet` preset, shield USDCMock → cUSDCMock (ERC-7984), encrypted balance handle | `extension/src/lib/zama.ts` |
 
+## Networks, honestly
+
+Privacy Pools v2 has no BNB testnet deployment. The full flow is proven on Sepolia with 0xbow's live approval service; the same code passes a simulated deposit on BNB Chain mainnet. Everything else (strangers, firewall, stealth, Zama, test dapp) runs on BNB testnet.
+
 ## How it works
 
 ```
