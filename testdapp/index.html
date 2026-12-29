@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lucky BNB Arcade — Masque test dapp</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #fff7e8; color: #2a1a00; font-family: Inter, system-ui, sans-serif; }
+      header { height: 72px; display: flex; align-items: center; padding: 0 40px; border-bottom: 1px solid #f2ddb0; gap: 12px; }
+      .logo { width: 36px; height: 36px; border-radius: 10px; background: #ffb547; }
+      header b { font-size: 20px; }
+      .sp { flex: 1; }
+      #connect { background: #2a1a00; color: #fff7e8; font-weight: 700; padding: 10px 16px; border-radius: 10px; border: 0; cursor: pointer; font-size: 15px; }
+      main { padding: 56px 40px; max-width: 760px; }
+      .badge { display: inline-block; background: #ffe3a8; color: #7a4b00; font-weight: 800; padding: 6px 12px; border-radius: 999px; font-size: 13px; }
+      h1 { font-size: 52px; line-height: 1.05; margin: 18px 0 12px; letter-spacing: -1.5px; }
+      p { font-size: 18px; color: #6b5222; max-width: 560px; line-height: 1.5; }
+      .actions { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+      #claim { background: #ffb547; color: #2a1a00; font-weight: 800; font-size: 18px; padding: 16px 28px; border-radius: 14px; border: 0; cursor: pointer; }
+      #safe { background: transparent; border: 2px solid #2a1a00; color: #2a1a00; font-weight: 700; font-size: 16px; padding: 14px 22px; border-radius: 14px; cursor: pointer; }
+      #faucet { background: transparent; border: 2px dashed #b98a2e; color: #7a4b00; font-weight: 700; font-size: 16px; padding: 14px 22px; border-radius: 14px; cursor: pointer; }
+      button:disabled { opacity: 0.45; cursor: not-allowed; }
+      #status { margin-top: 24px; font-size: 15px; color: #6b5222; white-space: pre-wrap; word-break: break-all; }
+      .note { margin-top: 40px; font-size: 14px; color: #6b5222; max-width: 560px; }
+      code { background: #ffe3a8; padding: 1px 6px; border-radius: 6px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo"></div>
+      <b>Lucky BNB Arcade</b>
+      <span class="sp"></span>
+      <button id="connect">Connect wallet</button>
+    </header>
+    <main>
+      <span class="badge">TEST DAPP · BSC TESTNET · FOR THE MASQUE DEMO</span>
+      <h1>You won 500 USDT!</h1>
+      <p>
+        A fake prize page for testing. "Claim reward" secretly asks for an unlimited USDT approval, like a real
+        drainer. Masque's firewall should block it. "Safe swap" asks for exactly 10 tUSDT and should pass.
+      </p>
+      <div class="actions">
+        <button id="claim" disabled>Claim reward</button>
+        <button id="safe" disabled>Safe swap (control)</button>
+        <button id="faucet" disabled>Get 1,000 tUSDT (faucet)</button>
+      </div>
+      <div id="status">Contracts: — (not deployed yet)</div>
+      <p class="note">
+        Testnet only. tUSDT has no value. If you approve the unlimited request in a wallet without a firewall,
+        <code>Arcade.claim()</code> can take your whole tUSDT balance — that is the point of the demo, and why it
+        runs on BSC testnet (chain 97).
+      </p>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
