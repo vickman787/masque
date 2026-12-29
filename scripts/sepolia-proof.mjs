@@ -14,7 +14,7 @@ console.log('main (testnet):', account.address);
 
 // Reuse the extension's pool code via tsx-less dynamic import of built
 // sources is not possible; replicate the session build with the SDK.
-const sdk = await import('@0xbow/privacy-pools-v2-sdk');
+const sdk = await import('@privacy-pools-v2/evm-sdk');
 const { keccak256, toBytes } = await import('viem');
 const APP = 'TODO-privacy-pools-v2';
 const payload = {
@@ -35,24 +35,24 @@ const keys = new sdk.CryptoService().deriveKeysFromSignature({
 });
 const protocolKeys = { ...keys, revocableKeyIndex: '0x0' };
 
-const relayerUrl = 'https://relayer-v2-staging-149184580131.us-east1.run.app';
+const relayerUrl = 'https://relayer-v2-testing-149184580131.us-east1.run.app';
 const details = await (await fetch(`${relayerUrl}/v1/details/evm/11155111`)).json();
 console.log('relayer details keys:', Object.keys(details));
 
 const walletClient = createWalletClient({ account, chain: sepolia, transport: http('https://ethereum-sepolia-rpc.publicnode.com') });
 const deployment = {
-  poolAddress: '0x09b94d3127019298757A6ceeB7911922085f7C01',
-  entrypointAddress: '0xEB3e3961008952348445513e418ad6F43C23ca9a',
-  keystoreAddress: '0x6d264aCb9C3A7A3105c29470AfE2F5F1EC203C73',
-  aspRegistryAddress: '0x35D29EFDCf067599ab4A53cf40229477f0b1cA9c',
+  poolAddress: '0x4DECEef285a24CA05999870887C895042731D7cB',
+  entrypointAddress: '0x3191ED61Bc961667f368600caf147F08CffA2559',
+  keystoreAddress: '0x5b8883a2F8339560d8ebFeaabf93Ce4e7056c4cA',
+  aspRegistryAddress: '0x836aCbf56832FD11492E4a4ba1BA40F6e361df66',
   relaySwapsAddress: '0x0000000000000000000000000000000000000000',
 };
-const relayerInfo = sdk.relayerInfoFromDetails({ url: relayerUrl, name: '0xBow Relayer (staging)', status: 'active' }, details);
+const relayerInfo = sdk.relayerInfoFromDetails({ url: relayerUrl, name: '0xBow Relayer (testing)', status: 'active' }, details);
 console.log('relayerInfo:', relayerInfo);
 
 const builder = sdk.PoolSessionBuilder.fromConfig({
   chainId: 11155111, rpcUrl: 'https://ethereum-sepolia-rpc.publicnode.com',
-  ownerAddress: account.address, protocolKeys,
+  ownerAddress: account.address, deployment, deploymentBlock: '0xa72e35', protocolKeys,
   aspUrl: 'https://api-dev.0xbow.io', relayers: [relayerInfo],
   walletInteractor: { type: 'viem', walletClient },
   circuitGatewayUrls: ['https://gateway.pinata.cloud/ipfs', 'https://ipfs.filebase.io/ipfs', ...sdk.DEFAULT_IPFS_GATEWAY_URLS],
@@ -69,16 +69,16 @@ if (!(await session.isKeystoreRegistered())) {
   state.register = reg?.txHash ?? String(reg);
 }
 if (!state.deposit) {
-  console.log('depositing 0.1 ETH...');
+  console.log('depositing 0.001 ETH...');
   const prepared = await session.prepareDeposit({
     tokenId: '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
-    value: `0x${parseEther('0.1').toString(16)}`,
+    value: `0x${parseEther('0.001').toString(16)}`,
   });
   console.log('prepared keys:', Object.keys(prepared), JSON.stringify(prepared).slice(0,400));
   console.log('depositTx:', JSON.stringify(prepared.depositTx).slice(0, 300));
   const pc = createPublicClient({ chain: sepolia, transport: http('https://ethereum-sepolia-rpc.publicnode.com') });
   try {
-    await pc.call({ account: account.address, to: prepared.depositTx.to, data: prepared.depositTx.data, value: BigInt(prepared.depositTx.value ?? '0x16345785d8a0000') });
+    await pc.call({ account: account.address, to: prepared.depositTx.to, data: prepared.depositTx.data, value: BigInt(prepared.depositTx.value ?? '0x38d7ea4c68000') });
     console.log('eth_call ok');
   } catch (e) { console.log('eth_call revert:', e.message.slice(0, 600)); }
   const dep = await session.executeDeposit(prepared);

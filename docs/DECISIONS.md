@@ -193,3 +193,16 @@ CSP violation. The sandboxed-iframe workaround fails on IndexedDB
 mixFetch in the offscreen document directly. Full round-trip was
 blocked only by the VM egress proxy closing the gateway websocket;
 re-verify in Vickman's Chrome at Tier 3 start.
+
+## SDK 1.2.0 vendored (Dec 29)
+Sepolia deposit reverted on SDK 1.1.0 + staging deployment. Built
+@privacy-pools-v2/core-sdk + evm-sdk 1.2.0 from
+0xbow-io/privacy-pools-v2-monorepo branch sdk-1.2.0 (c06c4b9),
+vendored under vendor/@privacy-pools-v2/ with their LICENSE.
+Sepolia deployment from testing relayer /v1/details, each address
+confirmed on-chain: entrypoint 0x3191ED61Bc961667f368600caf147F08CffA2559,
+poolVault 0x4DECEef285a24CA05999870887C895042731D7cB,
+keystore 0x5b8883a2F8339560d8ebFeaabf93Ce4e7056c4cA,
+aspRegistry 0x836aCbf56832FD11492E4a4ba1BA40F6e361df66, block 10956341.
+Deposit 0.001 ETH landed after eth_call ok. discoverNotes needs an
+archive-capable Sepolia RPC (publicnode pruned history).

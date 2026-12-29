@@ -16,8 +16,8 @@ describe('pool configs (official deployments, spike V4/V5)', () => {
   it('Sepolia uses the SDK built-in deployment and dev ASP/relayer', () => {
     expect(SEPOLIA_POOL.chainId).toBe(11155111);
     expect(SEPOLIA_POOL.aspUrl).toBe('https://api-dev.0xbow.io');
-    expect(SEPOLIA_POOL.relayers[0]?.url).toContain('relayer-v2-staging');
-    expect(SEPOLIA_POOL.deployment.poolAddress).toBe('0x09b94d3127019298757A6ceeB7911922085f7C01');
+    expect(SEPOLIA_POOL.relayers[0]?.url).toContain('relayer-v2-testing');
+    expect(SEPOLIA_POOL.deployment.poolAddress).toBe('0x4DECEef285a24CA05999870887C895042731D7cB');
   });
 
   it('BNB mainnet uses the documented production deployment', () => {

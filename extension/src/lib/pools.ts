@@ -38,21 +38,22 @@ export const SEPOLIA_POOL: PoolConfig = {
   rpcUrl: 'https://ethereum-sepolia-rpc.publicnode.com',
   aspUrl: 'https://api-dev.0xbow.io',
   deployment: {
-    poolAddress: '0x09b94d3127019298757A6ceeB7911922085f7C01',
-    entrypointAddress: '0xEB3e3961008952348445513e418ad6F43C23ca9a',
-    keystoreAddress: '0x6d264aCb9C3A7A3105c29470AfE2F5F1EC203C73',
-    aspRegistryAddress: '0x35D29EFDCf067599ab4A53cf40229477f0b1cA9c',
+    poolAddress: '0x4DECEef285a24CA05999870887C895042731D7cB',
+    entrypointAddress: '0x3191ED61Bc961667f368600caf147F08CffA2559',
+    keystoreAddress: '0x5b8883a2F8339560d8ebFeaabf93Ce4e7056c4cA',
+    aspRegistryAddress: '0x836aCbf56832FD11492E4a4ba1BA40F6e361df66',
     relaySwapsAddress: '0x0000000000000000000000000000000000000000',
   },
   relayers: [{
-    url: 'https://relayer-v2-staging-149184580131.us-east1.run.app',
-    name: '0xBow Relayer (staging)',
+    url: 'https://relayer-v2-testing-149184580131.us-east1.run.app',
+    name: '0xBow Relayer (testing)',
     chainId: 11155111,
     chainType: 'evm',
     status: 'active',
     address: '0x4Ba5fF376865b370790A56276C63e7984DCFf1f7',
     processorAddress: '0x762665Dc7aAeeA25DC1759AEBef1F61730497f6e',
   }],
+  deploymentBlock: '0xa72e35', // 10956341
   minNative: 0n, // Sepolia minimum read live from Entrypoint before depositing
 };
 
@@ -125,7 +126,7 @@ export function buildSecretDerivationPayload(address: Address) {
 }
 
 export async function deriveProtocolKeys(main: HDAccount) {
-  const { CryptoService } = await import('@0xbow/privacy-pools-v2-sdk');
+  const { CryptoService } = await import('@privacy-pools-v2/evm-sdk');
   const payload = buildSecretDerivationPayload(main.address);
   const signature = await main.signTypedData(payload);
   const keys = new CryptoService().deriveKeysFromSignature({
@@ -165,7 +166,7 @@ export async function buildSession(
   storageKey?: Uint8Array,
   transport?: PoolTransport,
 ) {
-  const sdk = await import('@0xbow/privacy-pools-v2-sdk');
+  const sdk = await import('@privacy-pools-v2/evm-sdk');
   const protocolKeys = await deriveProtocolKeys(main);
   const walletClient = createWalletClient({
     account: main,
