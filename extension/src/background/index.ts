@@ -16,7 +16,8 @@ import {
   type Vault,
 } from '../lib/keyring';
 import { StrangerRegistry, type Stranger } from '../lib/strangers';
-import { CHAINS, rpc } from '../lib/chains';
+import { CHAINS, rpc, type Transport } from '../lib/chains';
+import { RouteLog, decideRoute, type TunnelState } from '../lib/routing';
 
 interface Approval {
   origin: string;
@@ -35,6 +36,7 @@ interface StoredState {
   blockedCount: number;
   approvals: Approval[];
   passkeyCredentialId: string | null;
+  mixnetEnabled: boolean;
 }
 
 interface PendingRequest {
@@ -51,7 +53,7 @@ interface PendingRequest {
 
 let mnemonic: string | null = null;
 let registry = new StrangerRegistry();
-let state: StoredState = { vault: null, registryCipher: null, chainId: 97, blockedCount: 0, approvals: [], passkeyCredentialId: null };
+let state: StoredState = { vault: null, registryCipher: null, chainId: 97, blockedCount: 0, approvals: [], passkeyCredentialId: null, mixnetEnabled: true };
 const pending = new Map<string, PendingRequest>();
 let loaded = false;
 
@@ -67,6 +69,57 @@ async function save(): Promise<void> {
     state.registryCipher = await encryptVaultWithKey(registry.serialize(), new TextEncoder().encode(mnemonic));
   }
   await chrome.storage.local.set({ masque: state });
+}
+
+const routeLog = new RouteLog();
+let tunnelState: TunnelState = 'down';
+let tunnelError = '';
+
+async function ensureOffscreen(): Promise<void> {
+  const contexts = await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT' as never] });
+  if (contexts.length > 0) return;
+  await chrome.offscreen.createDocument({
+    url: 'src/offscreen/index.html',
+    reasons: ['WORKERS' as never],
+    justification: 'Hosts the Nym mixnet tunnel (WASM + worker) for private network requests',
+  });
+}
+
+async function refreshTunnelState(): Promise<TunnelState> {
+  try {
+    await ensureOffscreen();
+    const res = await chrome.runtime.sendMessage({ type: 'masque:mix:status' });
+    tunnelState = (res?.state as TunnelState) ?? 'down';
+    tunnelError = String(res?.lastError ?? '');
+  } catch {
+    tunnelState = 'down';
+  }
+  return tunnelState;
+}
+
+/** Leak Guard transport: mixnet or blocked, direct only if user disabled mixnet. */
+const routedTransport: Transport = async (url, init) => {
+  const host = new URL(url).host;
+  const started = Date.now();
+  if (state.mixnetEnabled) await refreshTunnelState();
+  const route = decideRoute({ mixnetEnabled: state.mixnetEnabled, tunnelState });
+  if (route === 'blocked') {
+    routeLog.record({ host, route, latencyMs: 0, ok: false, kind: 'rpc' });
+    throw new Error('Mixnet tunnel is not up. Request blocked by Leak Guard (no direct fallback).');
+  }
+  if (route === 'direct') {
+    const res = await fetch(url, init);
+    routeLog.record({ host, route, latencyMs: Date.now() - started, ok: res.ok, kind: 'rpc' });
+    return { status: res.status, text: await res.text() };
+  }
+  const res = await chrome.runtime.sendMessage({ type: 'masque:mix:fetch', url, ...init });
+  routeLog.record({ host, route, latencyMs: res?.latencyMs ?? Date.now() - started, ok: !!res?.ok, kind: 'rpc' });
+  if (!res?.ok) throw new Error(res?.error ?? 'mixFetch failed');
+  return { status: res.status, text: res.text };
+};
+
+function routedRpc(chainId: number, method: string, params: unknown[] = []): Promise<unknown> {
+  return rpc(chainId, method, params, routedTransport);
 }
 
 async function unlockWith(phrase: string): Promise<void> {
@@ -90,11 +143,15 @@ function publicState() {
     blockedCount: state.blockedCount,
     approvals: state.approvals,
     passkey: !!state.passkeyCredentialId,
+    mixnetEnabled: state.mixnetEnabled,
+    tunnelState,
+    tunnelError,
+    routeSummary: routeLog.summary(),
   };
 }
 
 async function balanceOf(address: Address): Promise<string> {
-  const wei = (await rpc(state.chainId, 'eth_getBalance', [address, 'latest'])) as string;
+  const wei = (await routedRpc(state.chainId, 'eth_getBalance', [address, 'latest'])) as string;
   return formatEther(BigInt(wei));
 }
 
@@ -123,11 +180,11 @@ const READ_METHODS = new Set([
 async function signAndSend(stranger: Stranger, tx: Record<string, unknown>): Promise<string> {
   if (!mnemonic) throw new Error('Wallet locked');
   const account = deriveStranger(mnemonic, stranger.index);
-  const nonce = parseInt((await rpc(state.chainId, 'eth_getTransactionCount', [account.address, 'pending'])) as string, 16);
-  const gasPrice = BigInt((await rpc(state.chainId, 'eth_gasPrice')) as string);
+  const nonce = parseInt((await routedRpc(state.chainId, 'eth_getTransactionCount', [account.address, 'pending'])) as string, 16);
+  const gasPrice = BigInt((await routedRpc(state.chainId, 'eth_gasPrice')) as string);
   let gas = 100_000n;
   try {
-    gas = BigInt((await rpc(state.chainId, 'eth_estimateGas', [{ from: account.address, to: tx.to, data: tx.data, value: tx.value }])) as string);
+    gas = BigInt((await routedRpc(state.chainId, 'eth_estimateGas', [{ from: account.address, to: tx.to, data: tx.data, value: tx.value }])) as string);
   } catch {
     // Estimate can revert (e.g. drainer claim without approval); cap and let
     // the chain decide. The firewall already gated the request.
@@ -142,7 +199,7 @@ async function signAndSend(stranger: Stranger, tx: Record<string, unknown>): Pro
     gasPrice,
     type: 'legacy',
   });
-  return (await rpc(state.chainId, 'eth_sendRawTransaction', [signed])) as string;
+  return (await routedRpc(state.chainId, 'eth_sendRawTransaction', [signed])) as string;
 }
 
 async function handleProviderRequest(origin: string, method: string, params: unknown): Promise<unknown> {
@@ -150,7 +207,7 @@ async function handleProviderRequest(origin: string, method: string, params: unk
   if (method === 'eth_accounts') return registry.accountsFor(origin);
   if (method === 'eth_chainId') return '0x' + state.chainId.toString(16);
   if (method === 'net_version') return String(state.chainId);
-  if (READ_METHODS.has(method)) return rpc(state.chainId, method, Array.isArray(params) ? params : []);
+  if (READ_METHODS.has(method)) return routedRpc(state.chainId, method, Array.isArray(params) ? params : []);
 
   if (!mnemonic) {
     openPrompt('unlock');
@@ -341,13 +398,13 @@ async function handlePopupMessage(msg: Record<string, unknown>): Promise<unknown
     case 'masque:sendPublic': {
       if (!mnemonic) throw new Error('Locked');
       const account = deriveMain(mnemonic);
-      const nonce = parseInt((await rpc(state.chainId, 'eth_getTransactionCount', [account.address, 'pending'])) as string, 16);
-      const gasPrice = BigInt((await rpc(state.chainId, 'eth_gasPrice')) as string);
+      const nonce = parseInt((await routedRpc(state.chainId, 'eth_getTransactionCount', [account.address, 'pending'])) as string, 16);
+      const gasPrice = BigInt((await routedRpc(state.chainId, 'eth_gasPrice')) as string);
       const signed = await account.signTransaction({
         chainId: state.chainId, to: msg.to as Address, value: parseEther(String(msg.amountBnb)),
         nonce, gas: 21_000n, gasPrice, type: 'legacy',
       });
-      const hash = await rpc(state.chainId, 'eth_sendRawTransaction', [signed]);
+      const hash = await routedRpc(state.chainId, 'eth_sendRawTransaction', [signed]);
       return { hash, explorer: `${CHAINS[state.chainId]?.explorer}/tx/${hash}` };
     }
     case 'masque:enableHere': {
@@ -393,6 +450,24 @@ async function handlePopupMessage(msg: Record<string, unknown>): Promise<unknown
         await save();
       }
       return result;
+    }
+    case 'masque:setMixnet': {
+      state.mixnetEnabled = msg.enabled === true;
+      await save();
+      if (state.mixnetEnabled) {
+        await ensureOffscreen();
+        void chrome.runtime.sendMessage({ type: 'masque:mix:start' }).catch(() => undefined);
+      }
+      return publicState();
+    }
+    case 'masque:mixStatus': {
+      await refreshTunnelState();
+      return { tunnelState, tunnelError, mixnetEnabled: state.mixnetEnabled, routeSummary: routeLog.summary(), entries: routeLog.list().slice(-50) };
+    }
+    case 'masque:ipCheck': {
+      // Exit IP as seen through the tunnel; direct IP is never fetched here.
+      const res = await routedTransport('https://api.ipify.org?format=json', { method: 'GET', headers: {}, body: '' });
+      return JSON.parse(res.text) as { ip: string };
     }
     case 'masque:setChain':
       if (!CHAINS[Number(msg.chainId)]) throw new Error('Unsupported chain');

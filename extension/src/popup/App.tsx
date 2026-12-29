@@ -19,6 +19,10 @@ interface WalletState {
   blockedCount: number;
   approvals: ApprovalView[];
   passkey: boolean;
+  mixnetEnabled: boolean;
+  tunnelState: string;
+  tunnelError: string;
+  routeSummary: { total: number; mixnet: number; direct: number; blocked: number; medianLatencyMs: number | null };
 }
 interface PendingView {
   id: string;
@@ -91,6 +95,7 @@ export function App() {
   const [notice, setNotice] = useState('');
   const [fundAmt, setFundAmt] = useState('0.01');
   const [fundNet, setFundNet] = useState<'sepolia' | 'bnb'>('sepolia');
+  const [exitIp, setExitIp] = useState('');
   const [sendMode, setSendMode] = useState<'public' | 'private'>('public');
   const [fundResult, setFundResult] = useState<{ stage: string; depositTx?: string; withdrawTx?: string; pendingNotes: number } | null>(null);
 
@@ -371,7 +376,7 @@ export function App() {
             <div className="card">
               <div className="kv"><span>Sees your main wallet</span><span>No</span></div>
               <div className="kv"><span>Sees your other strangers</span><span>No</span></div>
-              <div className="kv"><span>Sees your IP</span><span>Mixnet from Tier 3</span></div>
+              <div className="kv"><span>Sees your IP</span><span>Shared mixnet exit</span></div>
               <div className="kv"><span>Funded</span><span>{selected.fundedVia === 'none' ? 'Not funded yet' : selected.fundedVia}</span></div>
               <div className="kv"><span>Max loss if this dapp turns bad</span><span>{balances[selected.address] ? `${parseFloat(balances[selected.address] ?? '0').toFixed(4)} BNB` : '—'}</span></div>
             </div>
@@ -419,14 +424,28 @@ export function App() {
         {screen === 'privacy' && (
           <>
             <h1 className="h1">Privacy</h1>
+            <p className="sub">Wallet traffic routes through the Nym mixnet. One tunnel, one shared exit IP for every stranger — dapps see the exit, never your IP. If the tunnel is down, requests are blocked, never sent direct.</p>
             <div className="card">
-              <p className="sub">Nym mixnet routing arrives in Tier 3. Until then, wallet RPC goes through the background worker only, and extension pages are blocked from direct connections by CSP (Leak Guard).</p>
-            </div>
-            <div className="card">
+              <div className="kv"><span>Mixnet</span><span>{state.mixnetEnabled ? 'On' : 'Off'}</span></div>
+              <div className="kv"><span>Tunnel</span><span>{state.tunnelState}</span></div>
+              <div className="kv"><span>Exit IP</span><span className="mono">{exitIp || '—'}</span></div>
+              <div className="kv"><span>Requests via mixnet</span><span>{state.routeSummary.mixnet}</span></div>
+              <div className="kv"><span>Blocked (fail-closed)</span><span>{state.routeSummary.blocked}</span></div>
+              <div className="kv"><span>Direct requests</span><span>{state.routeSummary.direct}</span></div>
+              <div className="kv"><span>Median mixnet latency</span><span>{state.routeSummary.medianLatencyMs != null ? `${state.routeSummary.medianLatencyMs} ms` : '—'}</span></div>
               <div className="kv"><span>Stranger per dapp</span><span>On</span></div>
               <div className="kv"><span>Hidden until enabled</span><span>On</span></div>
-              <div className="kv"><span>Mixnet</span><span>Tier 3</span></div>
             </div>
+            {state.tunnelError && <p className="sub" style={{ color: 'var(--amber)' }}>{state.tunnelError}</p>}
+            <button className="btn" onClick={() => act(async () => {
+              const r = await send<{ ip: string }>({ type: 'masque:ipCheck' });
+              setExitIp(r.ip);
+              await refresh();
+            })}>Check exit IP</button>
+            <button className="btn ghost" onClick={() => act(async () => {
+              await send({ type: 'masque:setMixnet', enabled: !state.mixnetEnabled });
+              await refresh();
+            })}>{state.mixnetEnabled ? 'Turn mixnet off (direct RPC)' : 'Turn mixnet on'}</button>
           </>
         )}
 

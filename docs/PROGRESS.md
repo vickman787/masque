@@ -156,3 +156,34 @@ None yet: testnet deploy still waits on faucet BNB for the deployer.
       (Sepolia relay cannot prove batch/stealth/yield).
 - [ ] BNB mainnet tiny demo only after exact-amount approval, with
       registerKeystore gas included in the ask.
+
+## Tier 3 — Nym mixnet + Leak Guard (started Dec 29, ahead of Jan 8)
+
+### What works (verified Dec 29)
+- Offscreen document hosts `@nymproject/mix-fetch@3.1.2` directly
+  (blob-worker test Dec 29: no CSP violation; sandbox variant dead).
+  18.4 MB lazy chunk, gzip 6.5 MB, loads only in the offscreen host.
+- Leak Guard routing decision is pure and tested: mixnet on + tunnel
+  not up = **blocked**, never direct; direct only when the user
+  explicitly turns mixnet off. **43/43 unit tests.**
+- Background RPC (balances, reads, sends, dapp reads) goes through the
+  routed transport; route log records host/route/latency/outcome only,
+  capped, with summary for the routing report.
+- p12 Privacy tab is real: mixnet on/off, tunnel state, exit IP check
+  through the tunnel, mixnet/blocked/direct counts, median latency,
+  shared-exit honesty copy. Stranger detail says "Shared mixnet exit".
+- **E2E PASS** (`node e2e/tier3.mjs`): mixnet defaults on, tunnel
+  starting in the VM, balances fail closed with the Leak Guard error,
+  route log shows blocked entries and **zero direct requests**.
+  Tier 1 e2e still passes with mixnet explicitly off.
+
+### What's left in Tier 3
+- [ ] Live tunnel round-trip in Vickman's Chrome (VM egress proxy kills
+      the gateway websocket; exit IP + latency for 3+ real flows).
+- [ ] Privacy Pools SDK traffic through mixFetch: inject HTTP client /
+      RPC interactor so ASP, relayer, IPFS circuit fetches route too.
+      Until then CSP still lists those hosts; final Leak Guard CSP is
+      connect-src 'self' + validator + wss: only.
+- [ ] d01 privacy report + exported docs/ROUTING-REPORT.md + JSON.
+- [ ] WebSocket wrapper note: broad wss: in CSP means Leak Guard must
+      wrap WebSocket too; report must name that limit.

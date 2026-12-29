@@ -62,6 +62,9 @@ try {
   await popup.getByText('Write these 12 words on paper').waitFor();
   await popup.screenshot({ path: 'docs/tier1-backup.png' });
   await popup.getByRole('button', { name: 'I wrote it down' }).click();
+  // VM cannot complete the Nym gateway handshake (egress proxy), so the
+  // Tier 1 flow runs with mixnet explicitly off; Tier 3 e2e covers fail-closed.
+  await popup.evaluate(() => chrome.runtime.sendMessage({ type: 'masque:setMixnet', enabled: false }));
   await popup.getByText('Total across main + strangers').waitFor();
     await popup.getByText(/0\.0000 BNB/).first().waitFor({ timeout: 15000 });
   console.log('balances render (RPC mocked in VM, live endpoint verified via cast): OK');

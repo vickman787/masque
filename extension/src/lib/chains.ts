@@ -27,15 +27,26 @@ export const CHAINS: Record<number, ChainConfig> = {
   },
 };
 
-export async function rpc(chainId: number, method: string, params: unknown[] = []): Promise<unknown> {
+export type Transport = (url: string, init: { method: string; headers: Record<string, string>; body: string }) =>
+  Promise<{ status: number; text: string }>;
+
+export async function rpc(
+  chainId: number,
+  method: string,
+  params: unknown[] = [],
+  transport?: Transport,
+): Promise<unknown> {
   const chain = CHAINS[chainId];
   if (!chain) throw new Error(`Unsupported chain ${chainId}`);
-  const res = await fetch(chain.rpcUrl, {
+  const init = {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-  });
-  const json = (await res.json()) as { result?: unknown; error?: { message?: string } };
+  };
+  const text = transport
+    ? (await transport(chain.rpcUrl, init)).text
+    : await (await fetch(chain.rpcUrl, init)).text();
+  const json = JSON.parse(text) as { result?: unknown; error?: { message?: string } };
   if (json.error) throw new Error(json.error.message ?? 'RPC error');
   return json.result;
 }
