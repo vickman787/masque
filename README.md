@@ -79,11 +79,13 @@ Each finding links to its data and to the check that re-reads it.
    dapp's Claim flow requests an unlimited approval, then pulls the whole
    balance. Masque blocks it and offers exactly 10 instead.
    `docs/tier1-blocked.png`, `contracts/test/Arcade.t.sol` (6/6)
-3. **Three real Privacy Pools deposits are on Sepolia** with 0xbow's live
+3. **The full Privacy Pools flow is proven on Sepolia** with 0xbow's live
    approval service, keystore registered on-chain, SDK 1.2.0 built from
-   0xbow source and vendored. ASP approval pending at last check
-   (Dec 30, 2026, all 3 notes PENDING); relayed withdrawal, ragequit and
-   private send run when the notes go ACTIVE. [docs/PROOF.md](docs/PROOF.md)
+   0xbow source and vendored. Three deposits (Dec 29) were ASP-approved
+   (all 3 notes ACTIVE, Dec 31), then: relayed withdrawal of 0.00098 ETH
+   to a fresh stranger, ragequit of 0.001 ETH back to the owner, and a
+   relayed private transfer creating a 0.00098 ETH note for the stranger
+   inside the pool. Tx links in [docs/PROOF.md](docs/PROOF.md).
 4. **The same code passes a simulated deposit on BNB Chain mainnet**
    (`eth_call` only, never broadcast, block 142222148). No mainnet funds
    were spent. [docs/PROOF.md](docs/PROOF.md)
