@@ -131,7 +131,7 @@ Gaps and conflicts I found, with my proposed resolution for your OK:
 4. **Testnet deployer:** Tier 0 deploys `TestUSDT` + `Arcade` to BSC testnet. I need a deployer wallet funded with testnet BNB (faucet) or an address you fund. Keys go in `.env` only, never the repo, `.env.example` committed.
 5. **Design resolutions** in section 4 (backup screen, verified-site/site-age honesty, approval expiry, Explore/Settings entry points). OK as proposed, or tell me what to change.
 
-**Before Jan 3 (yours, per brief):** ask the organizers about multi-track entry. Draft you can paste:
+**Resolved Dec 31, 2026:** submission form allows more than one track; Masque enters Privacy Pools, Nym and Zama. Original draft, no longer needed:
 
 > Hi, quick question on the BNB Privacy Hackathon: can one project be entered in more than one track (for example Privacy Pools and Nym) with the same codebase and demo, or must each project pick a single track? Thanks.
 

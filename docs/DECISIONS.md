@@ -206,3 +206,9 @@ keystore 0x5b8883a2F8339560d8ebFeaabf93Ce4e7056c4cA,
 aspRegistry 0x836aCbf56832FD11492E4a4ba1BA40F6e361df66, block 10956341.
 Deposit 0.001 ETH landed after eth_call ok. discoverNotes needs an
 archive-capable Sepolia RPC (publicnode pruned history).
+
+### Multi-track entry — resolved Dec 31, 2026
+Vickman confirmed Dec 31, 2026: the HackQuest submission form allows
+picking more than one track. Masque enters Privacy Pools, Nym and Zama
+with the same codebase and demo. The Jan 3 organizer question is closed;
+no need to ask.
