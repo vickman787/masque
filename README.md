@@ -32,7 +32,7 @@ Progress: [docs/PROGRESS.md](docs/PROGRESS.md)
 <p align="center">
   <img src="docs/tier1-home.png" width="240" alt="Masque home" />
   <img src="docs/tier1-blocked.png" width="240" alt="Firewall blocks a drainer" />
-  <img src="docs/tier3-privacy.png" width="240" alt="Privacy tab" />
+  <img src="site/privacy.png" width="240" alt="Privacy tab" />
 </p>
 
 ### Who Masque is built for
