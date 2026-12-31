@@ -7,6 +7,9 @@ export default defineConfig({
   root: 'extension',
   plugins: [react(), crx({ manifest })],
   build: {
+    // Service worker has no document: Vite's modulepreload polyfill
+    // breaks every dynamic import in the background (stealth, pools, zama).
+    modulePreload: false,
     outDir: '../dist',
     emptyOutDir: true,
     rollupOptions: {

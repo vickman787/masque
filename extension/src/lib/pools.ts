@@ -4,6 +4,8 @@
 // deployment docs, verified in docs/spikes/privacy-pools.md (V4/V5).
 import { createPublicClient, createWalletClient, http, keccak256, toBytes, type Address, type Hex } from 'viem';
 import type { HDAccount } from 'viem/accounts';
+import { RoutedHttpClient } from './poolHttp';
+import { EncryptedPoolStorage, chromeStore } from './poolStorage';
 
 export const NATIVE_ASSET = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' as Address;
 
@@ -221,7 +223,6 @@ export async function buildSession(
     circuitManifest: prefixManifest(sdk.DEFAULT_CIRCUIT_MANIFEST) as never,
   });
   if (transport) {
-    const { RoutedHttpClient } = await import('./poolHttp');
     builder.withHttpClient(new RoutedHttpClient(transport) as never);
     const fetchFn = async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input.toString();
@@ -244,7 +245,6 @@ export async function buildSession(
     builder.withRpcInteractor(new sdk.ViemRPCInteractor({ publicClient: publicClient as never }) as never);
   }
   if (storageKey) {
-    const { EncryptedPoolStorage, chromeStore } = await import('./poolStorage');
     builder.withStorageService(
       new EncryptedPoolStorage(chromeStore(), storageKey, String(config.chainId)) as never,
     );

@@ -82,3 +82,36 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 
 // Warm the tunnel when the offscreen document is created.
 void ensureTunnel().catch(() => undefined);
+
+// Pools/Zama SDKs use dynamic import(), banned in service workers.
+// They run here; transport goes back through background Leak Guard.
+async function routeFetch(kind: string, url: string, init: unknown) {
+  const res = await chrome.runtime.sendMessage({ type: 'masque:routeFetch', url, init, kind });
+  if (res?.error) throw new Error(String(res.error));
+  return res;
+}
+
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  const run = async () => {
+    const { deriveMain, seedBytes } = await import('../lib/keyring');
+    const main = deriveMain(String(msg.mnemonic));
+    if (msg.type === 'masque:off:zamaShield') {
+      const { shieldToVault } = await import('../lib/zama');
+      return shieldToVault(main, String(msg.amount), (url, init) => routeFetch('zama', url, init));
+    }
+    if (msg.type === 'masque:off:zamaBalance') {
+      const { vaultBalance } = await import('../lib/zama');
+      return vaultBalance(main, (url, init) => routeFetch('zama', url, init));
+    }
+    const { BNB_POOL, SEPOLIA_POOL, fundStranger } = await import('../lib/pools');
+    const { parseEther } = await import('viem');
+    const config = msg.network === 'bnb' ? BNB_POOL : SEPOLIA_POOL;
+    return fundStranger(config, main, msg.recipient, parseEther(String(msg.amount)),
+      seedBytes(String(msg.mnemonic)), (url, init) => routeFetch('pools', url, init));
+  };
+  if (typeof msg?.type === 'string' && msg.type.startsWith('masque:off:')) {
+    run().then(sendResponse).catch((e) => sendResponse({ error: e instanceof Error ? e.message : String(e) }));
+    return true;
+  }
+  return false;
+});

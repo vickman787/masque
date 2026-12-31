@@ -1,7 +1,11 @@
 // Background service worker: keyring, stranger registry, firewall router.
+// Vite's dynamic-import preload helper dispatches on window; service
+// workers have none, which masked real import errors as
+// "window is not defined" (stealth/zama/pools). Shim it.
+(globalThis as { window?: unknown }).window ??= globalThis;
 // The seed lives only here, in memory, while unlocked. Pages and dapps
 // never see it. Every dapp request is assessed by the firewall first.
-import { formatEther, parseEther, type Address, type Hex } from 'viem';
+import { encodeFunctionData, erc20Abi, formatEther, parseEther, type Address, type Hex } from 'viem';
 import { assessRequest, type Assessment } from '../lib/firewall';
 import {
   createMnemonic,
@@ -20,6 +24,8 @@ import { CHAINS, rpc, type Transport } from '../lib/chains';
 import { RouteLog, decideRoute, type TunnelState } from '../lib/routing';
 import { classifySender, providerOrigin } from '../lib/senderGuard';
 import { guardGlobalWebSocket } from '../lib/wsGuard';
+import * as stealth from '../lib/stealth';
+import { parseSimulation, assessSimulation, simulateParams } from '../lib/simulate';
 
 interface Approval {
   origin: string;
@@ -253,7 +259,6 @@ async function handleProviderRequest(origin: string, method: string, params: unk
   // FIX 3: real eth_simulateV1 preview through the routed transport.
   if (method === 'eth_sendTransaction') {
     try {
-      const { parseSimulation, assessSimulation, simulateParams } = await import('../lib/simulate');
       const tx = ((params as Record<string, unknown>[])[0] ?? {}) as { to?: string; data?: string; value?: string };
       const result = await routedRpc(state.chainId, 'eth_simulateV1', simulateParams(stranger.address, tx));
       const sim = parseSimulation(result as never, stranger.address);
@@ -297,7 +302,6 @@ async function handleProviderRequest(origin: string, method: string, params: unk
   if (method === 'eth_sendTransaction') {
     let tx = { ...((params as Record<string, unknown>[])[0]) };
     if (decision.action === 'exact' && assessment.exactRewrite && assessment.decoded?.spender) {
-      const { encodeFunctionData, erc20Abi } = await import('viem');
       tx = {
         ...tx,
         data: encodeFunctionData({
@@ -447,12 +451,10 @@ async function handlePopupMessage(msg: Record<string, unknown>): Promise<unknown
     }
     case 'masque:stealthMeta': {
       if (!mnemonic) throw new Error('Locked');
-      const { deriveStealthKeys, encodeMetaAddress } = await import('../lib/stealth');
-      return { metaAddress: encodeMetaAddress(deriveStealthKeys(mnemonic)) };
+      return { metaAddress: stealth.encodeMetaAddress(stealth.deriveStealthKeys(mnemonic)) };
     }
     case 'masque:sendStealth': {
       if (!mnemonic) throw new Error('Locked');
-      const stealth = await import('../lib/stealth');
       const meta = stealth.parseMetaAddress(String(msg.metaAddress));
       const { stealthAddress, ephemeralPub, viewTag } = stealth.generateStealthAddress(meta);
       const account = deriveMain(mnemonic);
@@ -473,7 +475,6 @@ async function handlePopupMessage(msg: Record<string, unknown>): Promise<unknown
     }
     case 'masque:scanStealth': {
       if (!mnemonic) throw new Error('Locked');
-      const stealth = await import('../lib/stealth');
       const keys = stealth.deriveStealthKeys(mnemonic);
       const head = parseInt((await routedRpc(state.chainId, 'eth_blockNumber')) as string, 16);
       const from = Math.max(0, head - Number(msg.blocks ?? 5000));
@@ -497,15 +498,16 @@ async function handlePopupMessage(msg: Record<string, unknown>): Promise<unknown
       }
       return { scanned: logs.length, fromBlock: from, toBlock: head, found };
     }
-    case 'masque:zamaShield': {
-      if (!mnemonic) throw new Error('Locked');
-      const { shieldToVault } = await import('../lib/zama');
-      return shieldToVault(deriveMain(mnemonic), String(msg.amount), (url, init) => routedTransport(url, init, 'zama'));
-    }
+    case 'masque:zamaShield':
     case 'masque:zamaBalance': {
       if (!mnemonic) throw new Error('Locked');
-      const { vaultBalance } = await import('../lib/zama');
-      return vaultBalance(deriveMain(mnemonic), (url, init) => routedTransport(url, init, 'zama'));
+      // SDK dynamic import is banned in service workers; offscreen runs it.
+      await ensureOffscreen();
+      return chrome.runtime.sendMessage({ type: 'masque:off:' + msg.type.slice(7), mnemonic, amount: String(msg.amount ?? '') });
+    }
+    case 'masque:routeFetch': {
+      // Internal: offscreen pools/zama transport through Leak Guard.
+      return routedTransport(String(msg.url), msg.init as never, String(msg.kind ?? 'rpc'));
     }
     case 'masque:enableHere': {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -525,7 +527,6 @@ async function handlePopupMessage(msg: Record<string, unknown>): Promise<unknown
       if (!approval || !mnemonic) throw new Error('Approval not found');
       const stranger = registry.list().find((s) => s.index === approval.strangerIndex);
       if (!stranger) throw new Error('Stranger not found');
-      const { encodeFunctionData, erc20Abi } = await import('viem');
       const hash = await signAndSend(stranger, {
         to: approval.token,
         data: encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [approval.spender, 0n] }),
@@ -536,14 +537,15 @@ async function handlePopupMessage(msg: Record<string, unknown>): Promise<unknown
     }
     case 'masque:fundPrivate': {
       if (!mnemonic) throw new Error('Locked');
-      const { BNB_POOL, SEPOLIA_POOL, fundStranger } = await import('../lib/pools');
-      const config = msg.network === 'bnb' ? BNB_POOL : SEPOLIA_POOL;
-      if (config.chainId === 56 && msg.confirmMainnet !== true) {
+      if (msg.network === 'bnb' && msg.confirmMainnet !== true) {
         throw new Error('Mainnet funding needs explicit exact-amount confirmation');
       }
       const recipient = String(msg.recipient) as Address;
-      const amountWei = parseEther(String(msg.amount));
-      const result = await fundStranger(config, deriveMain(mnemonic), recipient, amountWei, seedBytes(mnemonic), (url, init) => routedTransport(url, init, 'pools'));
+      await ensureOffscreen();
+      const result = await chrome.runtime.sendMessage({
+        type: 'masque:off:fundPrivate', mnemonic, network: String(msg.network ?? 'sepolia'),
+        recipient, amount: String(msg.amount),
+      }) as { stage: string };
       const stranger = registry.list().find((x) => x.address === recipient);
       if (stranger && result.stage === 'ready') {
         stranger.fundedVia = 'private';
