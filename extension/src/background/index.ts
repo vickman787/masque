@@ -16,7 +16,6 @@ import {
   encryptVaultWithKey,
   encryptVaultWithPassword,
   isValidMnemonic,
-  seedBytes,
   type Vault,
 } from '../lib/keyring';
 import { StrangerRegistry, type Stranger } from '../lib/strangers';
