@@ -13,7 +13,7 @@ a{color:#B9A4FF}.step img{width:100%;border-radius:12px;border:1px solid #2C2566
 <h1>Install Masque</h1>
 <p>Every dapp meets a stranger. No building, no terminal. One minute.</p>
 <p><a class="btn" href="https://github.com/vickman787/masque/releases/latest/download/masque-extension-v0.1.0.zip">Download Masque (.zip)</a></p>
-<p>Works in Chrome, Brave and Edge.</p>
+<p>Works in Chrome, Brave and Edge. On Android, Mises or Kiwi Browser can import the zip from their Extensions page.</p>
 
 <div class="card step"><h2><span class="num">1</span>Unzip the file</h2>
 <p>Download the zip and unzip it. You get a folder with <code>manifest.json</code> inside. Keep that folder where it is; Chrome loads Masque from it.</p>
@@ -30,6 +30,19 @@ a{color:#B9A4FF}.step img{width:100%;border-radius:12px;border:1px solid #2C2566
 <div class="card step"><h2><span class="num">4</span>Pin Masque, try the demo</h2>
 <p>Pin Masque from the puzzle-piece menu, create your wallet, then open <a href="arcade/">masque.verdiktlabs.site/arcade</a> and click Masque → <b>Use Masque here</b> to try the drainer demo on BSC testnet. Masque stays hidden from every site until you do that, by design.</p>
 <img src="install-step4.png" alt="Pin Masque from the puzzle-piece menu"></div>
+
+<div class="card"><h2>Test it in 5 minutes (no real funds)</h2>
+<ol>
+<li><b>Create a wallet</b> in Masque, write the 12 words down. It starts on BSC testnet.</li>
+<li><b>Drainer demo:</b> open <a href="arcade/">masque.verdiktlabs.site/arcade</a>, click Masque, choose <b>Use Masque here</b>, connect. The dapp sees one fresh stranger address, never your main wallet.</li>
+<li>On the arcade page, get test tokens from its faucet button if shown, then press <b>Claim</b>. Masque blocks the unlimited approval and offers an exact amount instead.</li>
+<li>Press <b>Safe swap</b>. Masque shows an exact-amount review with a simulation preview. Reject it; nothing is spent.</li>
+<li><b>Receive:</b> tap Receive, then <b>Show my stealth meta-address</b>. You get an <code>st:bnb:</code> address; every payer gets a fresh one-time address.</li>
+<li><b>Privacy tab:</b> check the tunnel state. On desktop Chrome the Nym tunnel comes up and Check exit IP shows a mixnet exit, not your IP. If the tunnel is down, requests are blocked, never sent direct.</li>
+<li><b>Private funding:</b> on a stranger, choose Top up privately. Sepolia is the proven Privacy Pools network; deposits need 0xbow approval before the relayed withdrawal lands.</li>
+<li><b>Confidential vault:</b> shield test USDCMock into cUSDCMock on BSC testnet and read the encrypted balance handle.</li>
+</ol>
+<p>Everything above is testnet or Sepolia. No mainnet funds are needed or spent.</p></div>
 
 <div class="card"><h2>Verify the download</h2>
 <p>The zip is built by GitHub Actions CI from the tagged commit, never uploaded by hand. See the <a href="https://github.com/vickman787/masque/actions/workflows/release.yml">release workflow runs</a> and compare the SHA-256 in the release's <code>.sha256</code> file with your download:</p>
